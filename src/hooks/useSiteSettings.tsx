@@ -3,10 +3,9 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
-  useState,
   type ReactNode,
 } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { mods as baseMods, type Mod } from "@/lib/mods";
 
@@ -101,6 +100,18 @@ export const DEFAULT_SOCIALS: Socials = {
   telegram: "https://t.me/dynamonsworld07",
 };
 
+type RawSettings = {
+  savedSettings: Record<string, unknown>;
+  websiteAppearance: unknown;
+  branding: SiteBranding;
+  announcement: Announcement;
+  socials: Socials;
+  overrides: Record<string, ModOverride>;
+  featuredSlug: string | null;
+  realLikes: Record<string, number>;
+  realRatings: Record<string, { sum: number; count: number }>;
+};
+
 type Ctx = {
   savedSettings: Record<string, unknown>;
   websiteAppearance: unknown;
@@ -190,89 +201,100 @@ function applyOverride(
   };
 }
 
-export function SiteSettingsProvider({ children }: { children: ReactNode }) {
-  const [savedSettings, setSavedSettings] = useState<Record<string, unknown>>({});
-  const [websiteAppearance, setWebsiteAppearance] = useState<unknown>(undefined);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    document.documentElement.dataset.siteSettingsReady = String(!loading);
-  }, [loading]);
-  const [branding, setBranding] = useState<SiteBranding>(DEFAULT_BRANDING);
-  const [announcement, setAnnouncement] = useState<Announcement>(DEFAULT_ANNOUNCEMENT);
-  const [socials, setSocials] = useState<Socials>(DEFAULT_SOCIALS);
-  const [overrides, setOverrides] = useState<Record<string, ModOverride>>({});
-  const [featuredSlug, setFeaturedSlug] = useState<string | null>(null);
-  const [realLikes, setRealLikes] = useState<Record<string, number>>({});
-  const [realRatings, setRealRatings] = useState<Record<string, { sum: number; count: number }>>(
-    {},
-  );
+const SITE_SETTINGS_QUERY_KEY = ["site-settings-bundle"] as const;
 
-  const refreshSequence = useRef(0);
-  const refresh = async (background = false) => {
-    const sequence = ++refreshSequence.current;
-    if (!background) setLoading(true);
-    setError(null);
-    const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), 10_000);
-    try {
-      const [
-        { data: settings, error: settingsError },
-        { data: ov, error: overridesError },
-        { data: stats, error: statsError },
-      ] = await Promise.all([
-        supabase.from("site_settings").select("key, value").abortSignal(controller.signal),
-        supabase.from("mod_overrides").select("*").abortSignal(controller.signal),
-        supabase
-          .rpc("get_public_mod_stats", { p_slugs: baseMods.map((mod) => mod.slug) }, { get: true })
-          .abortSignal(controller.signal),
-      ]);
-      if (sequence !== refreshSequence.current) return;
-      if (settingsError || overridesError) throw settingsError || overridesError;
-      const map = new Map<string, unknown>();
-      (settings ?? []).forEach((r: { key: string; value: unknown }) => map.set(r.key, r.value));
-      setSavedSettings(Object.fromEntries(map));
-      setWebsiteAppearance(map.get("website_appearance"));
-      setBranding({
+async function fetchSiteSettingsBundle(): Promise<RawSettings> {
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const [
+      { data: settings, error: settingsError },
+      { data: ov, error: overridesError },
+      { data: stats, error: statsError },
+    ] = await Promise.all([
+      supabase.from("site_settings").select("key, value").abortSignal(controller.signal),
+      supabase.from("mod_overrides").select("*").abortSignal(controller.signal),
+      supabase
+        .rpc("get_public_mod_stats", { p_slugs: baseMods.map((mod) => mod.slug) }, { get: true })
+        .abortSignal(controller.signal),
+    ]);
+    if (settingsError || overridesError) throw settingsError || overridesError;
+
+    const map = new Map<string, unknown>();
+    (settings ?? []).forEach((r: { key: string; value: unknown }) => map.set(r.key, r.value));
+
+    const overrideMap: Record<string, ModOverride> = {};
+    (ov ?? []).forEach((r) => {
+      overrideMap[r.slug as string] = r as unknown as ModOverride;
+    });
+
+    const realLikes: Record<string, number> = {};
+    const realRatings: Record<string, { sum: number; count: number }> = {};
+    // Public activity totals must not block configuration or reset known counts on failure.
+    if (!statsError && stats) {
+      for (const row of stats ?? []) {
+        realLikes[row.mod_slug] = row.like_count;
+        realRatings[row.mod_slug] = { sum: row.rating_sum, count: row.rating_count };
+      }
+    }
+
+    const f = map.get("featured") as { slug?: string } | undefined;
+
+    return {
+      savedSettings: Object.fromEntries(map),
+      websiteAppearance: map.get("website_appearance"),
+      branding: {
         ...DEFAULT_BRANDING,
         ...(map.get("branding") as Partial<SiteBranding> | undefined),
-      });
-      setAnnouncement({
+      },
+      announcement: {
         ...DEFAULT_ANNOUNCEMENT,
         ...(map.get("announcement") as Partial<Announcement> | undefined),
-      });
-      setSocials({ ...DEFAULT_SOCIALS, ...(map.get("socials") as Partial<Socials> | undefined) });
-      const f = map.get("featured") as { slug?: string } | undefined;
-      setFeaturedSlug(f?.slug ?? null);
-      const overrideMap: Record<string, ModOverride> = {};
-      (ov ?? []).forEach((r) => {
-        overrideMap[r.slug as string] = r as unknown as ModOverride;
-      });
-      setOverrides(overrideMap);
+      },
+      socials: { ...DEFAULT_SOCIALS, ...(map.get("socials") as Partial<Socials> | undefined) },
+      overrides: overrideMap,
+      featuredSlug: f?.slug ?? null,
+      realLikes,
+      realRatings,
+    };
+  } finally {
+    clearTimeout(deadline);
+  }
+}
 
-      // Public activity totals must not block configuration or reset known counts on failure.
-      if (!statsError && stats) {
-        const likeCounts: Record<string, number> = {};
-        const ratingAgg: Record<string, { sum: number; count: number }> = {};
-        for (const row of stats ?? []) {
-          likeCounts[row.mod_slug] = row.like_count;
-          ratingAgg[row.mod_slug] = { sum: row.rating_sum, count: row.rating_count };
-        }
-        setRealLikes(likeCounts);
-        setRealRatings(ratingAgg);
-      }
-    } catch {
-      if (sequence === refreshSequence.current)
-        setError("Could not load site configuration. Please retry before editing.");
-    } finally {
-      clearTimeout(deadline);
-      if (sequence === refreshSequence.current) setLoading(false);
+export function SiteSettingsProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: SITE_SETTINGS_QUERY_KEY,
+    queryFn: fetchSiteSettingsBundle,
+    // site_settings / mod_overrides / mod stats change rarely (admin edits,
+    // not per-request data) — a 5 minute cache removes the repeated
+    // site_settings + mod_overrides + get_public_mod_stats calls that were
+    // firing on every page load/navigation and driving Supabase Log
+    // Ingestion/Log Query usage.
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.siteSettingsReady = String(!query.isLoading);
+  }, [query.isLoading]);
+
+  const refresh = async (background = false) => {
+    if (background) {
+      await queryClient.invalidateQueries({ queryKey: SITE_SETTINGS_QUERY_KEY, refetchType: "active" });
+    } else {
+      await query.refetch();
     }
   };
 
-  useEffect(() => {
-    refresh();
-  }, []);
+  const data = query.data;
+  const overrides = data?.overrides ?? {};
+  const featuredSlug = data?.featuredSlug ?? null;
+  const realLikes = data?.realLikes ?? {};
+  const realRatings = data?.realRatings ?? {};
 
   const { mods, allMods } = useMemo(() => {
     const merged = baseMods.map((m) => {
@@ -292,18 +314,18 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   return (
     <C.Provider
       value={{
-        savedSettings,
-        loading,
-        error,
-        branding,
-        announcement,
-        socials,
+        savedSettings: data?.savedSettings ?? {},
+        loading: query.isLoading,
+        error: query.error ? "Could not load site configuration. Please retry before editing." : null,
+        branding: data?.branding ?? DEFAULT_BRANDING,
+        announcement: data?.announcement ?? DEFAULT_ANNOUNCEMENT,
+        socials: data?.socials ?? DEFAULT_SOCIALS,
         overrides,
         mods,
         allMods,
         refresh,
         featuredSlug,
-        websiteAppearance,
+        websiteAppearance: data?.websiteAppearance,
       }}
     >
       {children}
