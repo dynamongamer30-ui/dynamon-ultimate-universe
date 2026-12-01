@@ -6,7 +6,7 @@
  *   SUPABASE_SERVICE_KEY   - service-role key (server-side ONLY, never bundled)
  *   TURNSTILE_SECRET_KEY   - Cloudflare Turnstile secret
  *   EARNLINKS_TOKEN        - shortener API token
- *   EARNLINKS_BASE         - shortener API URL, e.g. https://earnlinks.in/api
+ *   EARNLINKS_BASE         - shortener API URL, e.g. https://vplink.in/api
  *   DEST_BASE              - destination link ending right before the token,
  *                            e.g. https://mysmartstudy.in/geio.php?raja=
  *

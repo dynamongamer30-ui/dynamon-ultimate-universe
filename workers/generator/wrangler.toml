@@ -4,7 +4,7 @@ compatibility_date = "2026-05-15"
 
 # Public, non-secret vendor API base.
 [vars]
-EARNLINKS_BASE = "https://earnlinks.in/api"
+EARNLINKS_BASE = "https://vplink.in/api"
 
 # Internal same-account Worker service. This must target the production
 # royal-void-v2 Worker; do not replace it with a workers.dev URL fetch.
