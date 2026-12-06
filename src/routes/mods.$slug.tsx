@@ -595,7 +595,8 @@ function FollowGate({
     setStep("verifying");
     try {
       const fingerprint = getDownloadDeviceId();
-      if (!fingerprint) throw new Error("Enable site storage in your browser, then restart the download.");
+      if (!fingerprint)
+        throw new Error("Enable site storage in your browser, then restart the download.");
 
       // Server-side only: mints a one-time token and stores the link
       // (still ciphertext) in secure_sessions. The link itself never
@@ -606,7 +607,12 @@ function FollowGate({
       });
       if (error)
         throw new Error("We couldn’t reach the server. Check your internet and try again.");
-      const res = data as { ok: boolean; token?: string; error?: string; waitSeconds?: number } | null;
+      const res = data as {
+        ok: boolean;
+        token?: string;
+        error?: string;
+        waitSeconds?: number;
+      } | null;
       if (!res || !res.ok || !res.token) {
         const map: Record<string, string> = {
           rate_limited: "You’ve tried a few times in a row. Please wait a minute, then try again.",
@@ -618,16 +624,16 @@ function FollowGate({
       }
 
       try {
-        localStorage.setItem("dg_token", Cipher.encrypt(res.token));
+        sessionStorage.setItem("dg_token", Cipher.encrypt(res.token));
         const waitSeconds = Number.isFinite(res.waitSeconds)
           ? Math.max(0, Math.min(1800, Math.floor(res.waitSeconds!)))
           : 120;
-        localStorage.setItem("dg_wait_until", String(Date.now() + waitSeconds * 1000));
+        sessionStorage.setItem("dg_wait_until", String(Date.now() + waitSeconds * 1000));
       } catch {
         throw new Error("Enable site storage in your browser, then restart the download.");
       }
 
-      navigate({ to: "/unlock", search: { v: version } });
+      navigate({ to: "/unlock", search: { v: version, slug } });
     } catch (e) {
       setErrMsg(e instanceof Error ? e.message : "Something went wrong.");
       setStep("error");

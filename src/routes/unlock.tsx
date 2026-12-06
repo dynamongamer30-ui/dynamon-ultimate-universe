@@ -22,12 +22,16 @@ import { Cipher } from "@/lib/cipher";
 import { getDownloadDeviceId } from "@/lib/fingerprint";
 import { playError, playSoft, playUnlock } from "@/lib/sound";
 
-type UnlockSearch = { v?: string };
+type UnlockSearch = { v?: string; slug?: string };
+
+const MISSING_DOWNLOAD_PASS = "missing_download_pass";
 
 export const Route = createFileRoute("/unlock")({
   ssr: false,
   validateSearch: (s: Record<string, unknown>): UnlockSearch => ({
     v: typeof s.v === "string" ? s.v : undefined,
+    slug:
+      typeof s.slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.slug) ? s.slug : undefined,
   }),
   head: () => ({
     meta: [
@@ -293,7 +297,7 @@ function StatusIcon({ status }: { status: StageStatus }) {
 }
 function UnlockPage() {
   const reducedMotion = useReducedMotionPreference();
-  const { v: buildVersion } = Route.useSearch();
+  const { v: buildVersion, slug: modSlug } = Route.useSearch();
   const [stages, setStages] = useState<Stage[]>(INITIAL_STAGES);
   const [done, setDone] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
@@ -328,11 +332,8 @@ function UnlockPage() {
     try {
       // 0. Initialize — read + decode the local session token (obfuscated in storage).
       const token = await runStage(0, async () => {
-        const raw = typeof window !== "undefined" ? localStorage.getItem("dg_token") : null;
-        if (!raw)
-          throw new Error(
-            "We could not find your download pass. Please start the download again from the mod page.",
-          );
+        const raw = typeof window !== "undefined" ? sessionStorage.getItem("dg_token") : null;
+        if (!raw) throw new Error(MISSING_DOWNLOAD_PASS);
         let decoded = "";
         try {
           decoded = Cipher.decrypt(raw);
@@ -359,7 +360,7 @@ function UnlockPage() {
       await runStage(4, async () => {
         let deadline = 0;
         try {
-          deadline = Number(localStorage.getItem("dg_wait_until") || 0);
+          deadline = Number(sessionStorage.getItem("dg_wait_until") || 0);
         } catch {
           throw new Error("Enable site storage, then restart the download.");
         }
@@ -413,8 +414,8 @@ function UnlockPage() {
         return out;
       });
       try {
-        localStorage.removeItem("dg_token");
-        localStorage.removeItem("dg_wait_until");
+        sessionStorage.removeItem("dg_token");
+        sessionStorage.removeItem("dg_wait_until");
       } catch {
         /* ignore */
       }
@@ -434,7 +435,16 @@ function UnlockPage() {
         window.location.href = url;
       }, 2000);
     } catch (e) {
-      setFatalError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      if (message === MISSING_DOWNLOAD_PASS) {
+        setFatalError("This unlock page has no download pass. Returning you to the mod page…");
+        window.setTimeout(() => {
+          const destination = modSlug ? `/mods/${encodeURIComponent(modSlug)}#download` : "/mods";
+          window.location.replace(destination);
+        }, 1200);
+        return;
+      }
+      setFatalError(message);
     }
   }
   return (
