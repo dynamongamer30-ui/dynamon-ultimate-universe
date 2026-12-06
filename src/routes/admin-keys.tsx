@@ -1,6 +1,7 @@
 import { NativeAppEditor } from "@/components/NativeAppEditor";
 import { NativeConfigEditor } from "@/components/NativeConfigEditor";
 import { DexControls } from "@/components/DexControls";
+import { RedeemCodesPanel } from "@/components/RedeemCodesPanel";
 import { isKeyBound, isKeyExpired } from "@/lib/dgKeyPolicy";
 import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -80,7 +81,7 @@ function KeysAdminGate() {
 
 // ----- Main panel -----
 
-type Tab = "keys" | "devices" | "config" | "app" | "dex";
+type Tab = "keys" | "devices" | "config" | "app" | "dex" | "redeem";
 const KeyClock = createContext<number | null>(null);
 
 function KeysAdmin() {
@@ -103,7 +104,7 @@ function KeysAdmin() {
 
       <nav aria-label="Key system sections" className="mb-6">
         <div className="flex flex-wrap gap-1 rounded-2xl border border-border bg-card/60 p-1 text-xs font-semibold sm:inline-flex sm:rounded-full">
-          {(["keys", "devices", "dex", "config", "app"] as Tab[]).map((t) => (
+          {(["keys", "devices", "redeem", "dex", "config", "app"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -122,6 +123,7 @@ function KeysAdmin() {
       {tab === "config" && <ConfigPanel />}
       {tab === "app" && <AppExtrasPanel />}
       {tab === "dex" && <DexControls />}
+      {tab === "redeem" && <RedeemCodesPanel />}
     </PageShell>
   );
 }

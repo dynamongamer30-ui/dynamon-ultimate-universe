@@ -77,6 +77,10 @@ const GROUPS: { title: string; controls: Control[] }[] = [
     ],
   },
   {
+    title: "Redeem",
+    controls: [["redeem", "Redeem codes and spin wheel"]],
+  },
+  {
     title: "World",
     controls: [
       ["autoWorld", "Auto World"],
