@@ -8,6 +8,7 @@
     "dev": "vite dev",
     "build": "node scripts/build.mjs",
     "check": "tsc --noEmit",
+    "test:handoff": "node scripts/test-secure-session-handoff.mjs",
     "build:dev": "vite build --mode development",
     "preview": "nitro preview",
     "lint": "eslint .",

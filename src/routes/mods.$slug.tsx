@@ -154,7 +154,7 @@ function ModDetail() {
 
   // Only check whether a link is configured — never decrypt it here.
   // The plaintext/ciphertext link is now only ever revealed through
-  // create_secure_session() -> /unlock -> redeem_secure_session(), all
+  // create_secure_session() -> /unlock -> redeem_secure_handoff(), all
   // server-side and one-time-use. It used to be decrypted right here on
   // page load, before any gate — anyone reading the anon REST response
   // for mod_overrides plus the bundled cipher key could pull it directly.
@@ -581,12 +581,12 @@ function FollowGate({
   onClose: () => void;
 }) {
   const reducedMotion = useReducedMotionPreference();
-  const navigate = useNavigate();
   // If there's no follow link configured, skip straight to verifying.
-  const [step, setStep] = useState<"gate" | "verifying" | "error">(
+  const [step, setStep] = useState<"gate" | "verifying" | "ready" | "error">(
     followUrl ? "gate" : "verifying",
   );
   const [waiting, setWaiting] = useState(false);
+  const [waitSeconds, setWaitSeconds] = useState(60);
   const [errMsg, setErrMsg] = useState("");
   const started = useRef(false);
   const dialogRef = useDialogFocus(true, onClose);
@@ -598,43 +598,42 @@ function FollowGate({
       if (!fingerprint)
         throw new Error("Enable site storage in your browser, then restart the download.");
 
-      // Server-side only: mints a one-time token and stores the link
-      // (still ciphertext) in secure_sessions. The link itself never
-      // reaches the browser here.
+      // Server-side only: creates a pending pass but returns no token or link.
+      // The later unlock URL resolves it by account, profile ID and version.
       const { data, error } = await supabase.rpc("create_secure_session", {
         p_slug: slug,
         p_fingerprint: fingerprint,
+        p_version: version,
       });
       if (error)
         throw new Error("We couldn’t reach the server. Check your internet and try again.");
       const res = data as {
         ok: boolean;
-        token?: string;
         error?: string;
         waitSeconds?: number;
       } | null;
-      if (!res || !res.ok || !res.token) {
+      if (!res || !res.ok) {
         const map: Record<string, string> = {
           rate_limited: "You’ve tried a few times in a row. Please wait a minute, then try again.",
           no_link: "This mod doesn’t have a download ready yet. Please check back soon.",
+          version_mismatch: "This build changed. Refresh the mod page and restart the download.",
+          ambiguous_session:
+            "Another download pass for this version is still pending. Finish that unlock or try again after it expires.",
         };
         throw new Error(
           map[res?.error || ""] || "We couldn’t start the download. Please try again.",
         );
       }
 
-      try {
-        sessionStorage.setItem("dg_token", Cipher.encrypt(res.token));
-        const waitSeconds = Number.isFinite(res.waitSeconds)
+      setWaitSeconds(
+        Number.isFinite(res.waitSeconds)
           ? Math.max(0, Math.min(1800, Math.floor(res.waitSeconds!)))
-          : 120;
-        sessionStorage.setItem("dg_wait_until", String(Date.now() + waitSeconds * 1000));
-      } catch {
-        throw new Error("Enable site storage in your browser, then restart the download.");
-      }
-
-      navigate({ to: "/unlock", search: { v: version, slug } });
+          : 60,
+      );
+      setWaiting(false);
+      setStep("ready");
     } catch (e) {
+      setWaiting(false);
       setErrMsg(e instanceof Error ? e.message : "Something went wrong.");
       setStep("error");
     }
@@ -692,10 +691,9 @@ function FollowGate({
               One quick step first
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground text-pretty">
-              Tap the button below and finish the short step that opens. Come back here when you’re
-              done and your download for{" "}
-              <span className="font-semibold text-foreground">{modName}</span> will unlock
-              automatically.
+              Tap the button below and finish the short step that opens. Your pass for{" "}
+              <span className="font-semibold text-foreground">{modName}</span> will be held securely
+              on the server.
             </p>
             <button
               onClick={handleFollow}
@@ -717,8 +715,31 @@ function FollowGate({
           <div className="text-center py-4">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary-ink" />
             <p className="mt-4 text-sm text-muted-foreground">
-              Starting your secure download session…
+              Preparing your secure download handoff…
             </p>
+          </div>
+        ) : step === "ready" ? (
+          <div className="text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <h3 className="mt-4 font-display text-xl font-extrabold uppercase tracking-tight text-balance">
+              Secure pass ready
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground text-pretty">
+              The minimum wait starts when the server creates your pass, not when you finish
+              Sub2Unlock. At least {waitSeconds} more second{waitSeconds === 1 ? "" : "s"} are
+              required. After completing the step, open the unlock URL. This tab will not send you
+              to Mega when the wait ends.
+            </p>
+            <a
+              href={`/unlock?v=${encodeURIComponent(version)}&slug=${encodeURIComponent(slug)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary/40"
+            >
+              <ExternalLink className="h-4 w-4" /> Open or reopen unlock page
+            </a>
           </div>
         ) : (
           <div className="text-center">
@@ -729,7 +750,10 @@ function FollowGate({
               {errMsg}
             </p>
             <button
-              onClick={() => setStep(followUrl ? "gate" : "verifying")}
+              onClick={() => {
+                if (followUrl) setStep("gate");
+                else void goToUnlock();
+              }}
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary/40"
             >
               Try again

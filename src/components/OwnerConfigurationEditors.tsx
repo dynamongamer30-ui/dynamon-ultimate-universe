@@ -6,13 +6,15 @@ import { useOwnerMutation } from "@/hooks/useOwnerMutation";
 import { Button } from "@/components/ui/button";
 import { saveOwnerSetting } from "@/lib/ownerSettings";
 
-const timingDefaults = { timer: 900, minTimer: 45 };
+const timingDefaults = { timer: 900, minTimer: 60 };
 const accountDefaults = { enabled: true };
 type Timing = typeof timingDefaults;
 const validTiming = (value: Timing) =>
   Number.isSafeInteger(value.timer) &&
   Number.isSafeInteger(value.minTimer) &&
-  value.minTimer >= 0 &&
+  value.minTimer >= 60 &&
+  value.minTimer <= 1800 &&
+  value.timer <= 86400 &&
   value.timer > value.minTimer;
 const validAccount = (value: typeof accountDefaults) => typeof value.enabled === "boolean";
 const input = "mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2";
@@ -73,7 +75,8 @@ export function OwnerTimingEditor() {
         Unlock timing
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Minimum and maximum valid session times in seconds. These are the existing unlock settings.
+        Minimum and maximum valid session times in seconds. The server always enforces at least 60
+        seconds.
       </p>
       {state.resource.loading && <p role="status">Loading unlock timing…</p>}
       {state.resource.error && (
@@ -106,7 +109,8 @@ export function OwnerTimingEditor() {
           Minimum time (seconds)
           <input
             type="number"
-            min={0}
+            min={60}
+            max={1800}
             step={1}
             className={input}
             value={state.draft?.minTimer ?? ""}
@@ -119,7 +123,8 @@ export function OwnerTimingEditor() {
           Maximum time (seconds)
           <input
             type="number"
-            min={1}
+            min={61}
+            max={86400}
             step={1}
             className={input}
             value={state.draft?.timer ?? ""}
@@ -130,7 +135,7 @@ export function OwnerTimingEditor() {
         </label>
         {state.draft && !validTiming(state.draft) && (
           <p className="text-sm text-destructive">
-            Use non-negative whole seconds, with minimum less than maximum.
+            Use whole seconds: minimum 60–1800, maximum above the minimum and no more than 86400.
           </p>
         )}
         <div className="flex flex-wrap gap-2">

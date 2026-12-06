@@ -1358,7 +1358,7 @@ export type Database = {
       claim_trainer_level: { Args: never; Returns: Json };
       cleanup_valid_keys: { Args: never; Returns: undefined };
       create_secure_session: {
-        Args: { p_fingerprint: string; p_slug: string };
+        Args: { p_fingerprint: string; p_slug: string; p_version: string };
         Returns: Json;
       };
       delete_inactive_accounts: { Args: never; Returns: undefined };
@@ -1504,6 +1504,10 @@ export type Database = {
       };
       redeem_secure_session: {
         Args: { p_fingerprint: string; p_token: string; p_version?: string };
+        Returns: Json;
+      };
+      redeem_secure_handoff: {
+        Args: { p_fingerprint: string; p_version: string; p_slug?: string | null };
         Returns: Json;
       };
       run_phoenix_pass_giveaway: { Args: never; Returns: undefined };

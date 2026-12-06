@@ -1,13 +1,11 @@
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Lock,
-  Timer,
   ShieldCheck,
   Fingerprint,
-  Cpu,
   Unlock,
   Loader2,
   Check,
@@ -24,14 +22,14 @@ import { playError, playSoft, playUnlock } from "@/lib/sound";
 
 type UnlockSearch = { v?: string; slug?: string };
 
-const MISSING_DOWNLOAD_PASS = "missing_download_pass";
+const VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const Route = createFileRoute("/unlock")({
   ssr: false,
   validateSearch: (s: Record<string, unknown>): UnlockSearch => ({
     v: typeof s.v === "string" ? s.v : undefined,
-    slug:
-      typeof s.slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.slug) ? s.slug : undefined,
+    slug: typeof s.slug === "string" ? s.slug : undefined,
   }),
   head: () => ({
     meta: [
@@ -54,14 +52,11 @@ type Stage = {
 
 const INITIAL_STAGES: Stage[] = [
   { id: 0, title: "Opening a private connection", Icon: Lock, status: "pending" },
-  { id: 1, title: "Reading your download settings", Icon: Timer, status: "pending" },
-  { id: 2, title: "Checking your pass", Icon: ShieldCheck, status: "pending" },
-  { id: 3, title: "Confirming it's the same device", Icon: Fingerprint, status: "pending" },
-  { id: 4, title: "Completing secure wait period", Icon: Cpu, status: "pending" },
-  { id: 5, title: "Unsealing your download", Icon: Unlock, status: "pending" },
+  { id: 1, title: "Identifying this browser", Icon: Fingerprint, status: "pending" },
+  { id: 2, title: "Resolving your server-side pass", Icon: ShieldCheck, status: "pending" },
+  { id: 3, title: "Unsealing your download", Icon: Unlock, status: "pending" },
 ];
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function mapRedeemError(code?: string): string {
@@ -81,7 +76,13 @@ function mapRedeemError(code?: string): string {
     case "expired":
       return "This link took too long and has expired. Please start the download again.";
     case "too_fast":
-      return "That was a bit too quick. Please go back and complete every step.";
+      return "This unlock link was opened too early. Wait for the remaining time, then reopen the unlock URL. This page will not redeem itself automatically.";
+    case "ambiguous_session":
+      return "More than one pending pass matches this version. Return to the mod page and start one download at a time.";
+    case "invalid_version":
+      return "This unlock URL is missing a valid version. Please restart from the mod page.";
+    case "invalid_slug":
+      return "This unlock URL contains an invalid mod slug. Please restart from the mod page.";
     case "no_link":
       return "No download link is attached to this page. Please start the download again.";
     case "invalid_token":
@@ -329,78 +330,58 @@ function UnlockPage() {
     }
   }
   async function run() {
+    let failureCode: string | undefined;
+    let retryAfter = 0;
     try {
-      // 0. Initialize — read + decode the local session token (obfuscated in storage).
-      const token = await runStage(0, async () => {
-        const raw = typeof window !== "undefined" ? sessionStorage.getItem("dg_token") : null;
-        if (!raw) throw new Error(MISSING_DOWNLOAD_PASS);
-        let decoded = "";
-        try {
-          decoded = Cipher.decrypt(raw);
-        } catch {
-          decoded = raw; // tolerate plain-UUID tokens written by newer clients
-        }
-        if (!decoded) throw new Error("Failed to read session token.");
-        if (!UUID_RE.test(decoded))
-          throw new Error("This download link looks broken. Please start again from the mod page.");
-        return decoded;
+      // Discard credentials left by older builds. New passes never enter browser storage.
+      try {
+        sessionStorage.removeItem("dg_token");
+        sessionStorage.removeItem("dg_wait_until");
+      } catch {
+        /* Storage cleanup is best-effort; it is not used for redemption. */
+      }
+
+      const request = await runStage(0, async () => {
+        const version = buildVersion?.trim() || "";
+        if (!VERSION_RE.test(version)) throw new Error("invalid_version");
+        if (modSlug !== undefined && !SLUG_RE.test(modSlug)) throw new Error("invalid_slug");
+        return { version, slug: modSlug ?? null };
       });
-      // 1. Compute the device fingerprint that the server will verify against.
+
+      // 1. The stable first-party profile ID is shared by same-origin tabs;
+      //    it is an identifier, not the one-time download pass.
       const fingerprint = await runStage(1, async () => {
         const fp = getDownloadDeviceId();
         if (!fp)
           throw new Error(
-            "We could not establish this browser's download identity. Enable site storage, then restart the download.",
+            "We could not establish this browser's download identity. Enable site storage, then restart from the mod page.",
           );
         return fp;
       });
-      // Wait for the exact server-configured minimum period. The deadline is
-      // written when create_secure_session mints the token, so the server and
-      // browser measure the same interval.
-      await runStage(4, async () => {
-        let deadline = 0;
-        try {
-          deadline = Number(sessionStorage.getItem("dg_wait_until") || 0);
-        } catch {
-          throw new Error("Enable site storage, then restart the download.");
-        }
-        if (!Number.isFinite(deadline) || deadline <= 0) {
-          throw new Error("Your secure wait timer is missing. Please start the download again.");
-        }
-        while (Date.now() < deadline) {
-          await sleep(Math.min(1000, deadline - Date.now()));
-        }
-        // Keep the deadline until redemption succeeds so recoverable errors can be retried.
-      });
-      // The server independently checks the same minimum wait and atomically
-      // consumes the one-time token. Client timing is only a user-facing wait.
+
+      // This RPC happens only because the unlock URL was opened. The server
+      // verifies account, browser profile, version, wait and one-time use.
       let redeemed: { ok: boolean; error?: string; link?: string; encrypted?: boolean } | null =
         null;
       await runStage(2, async () => {
-        // redeem_secure_session isn't in the generated types yet; call loosely.
-        const { data, error } = await (
-          supabase.rpc as unknown as (
-            fn: string,
-            args: Record<string, unknown>,
-          ) => Promise<{ data: unknown; error: { message: string } | null }>
-        )("redeem_secure_session", {
-          p_token: token,
+        const { data, error } = await supabase.rpc("redeem_secure_handoff", {
           p_fingerprint: fingerprint,
-          p_version: buildVersion ?? null,
+          p_version: request.version,
+          p_slug: request.slug,
         });
         if (error) throw new Error("Secure channel error. Please try again.");
         redeemed = data as typeof redeemed;
         if (!redeemed || !redeemed.ok) {
-          throw new Error(mapRedeemError(redeemed?.error));
+          failureCode = redeemed?.error || "unknown";
+          const result = redeemed as (typeof redeemed & { waitSeconds?: number }) | null;
+          retryAfter = Number.isFinite(result?.waitSeconds)
+            ? Math.max(1, Math.min(1800, Math.floor(result!.waitSeconds!)))
+            : 0;
+          throw new Error(failureCode);
         }
       });
-      // 3-4 are validated inside the RPC; surface them as completed UX steps.
-      await runStage(3, async () => {
-        /* fingerprint verified server-side */
-      });
-      // 5. Resolve the final link. New sessions return plaintext; legacy sessions
-      // return an encrypted blob we decrypt locally for backward compatibility.
-      const url = await runStage(5, async () => {
+
+      const url = await runStage(3, async () => {
         const r = redeemed!;
         let out = r.link || "";
         if (r.encrypted && out) {
@@ -413,12 +394,7 @@ function UnlockPage() {
         if (!out) throw new Error("No download link available.");
         return out;
       });
-      try {
-        sessionStorage.removeItem("dg_token");
-        sessionStorage.removeItem("dg_wait_until");
-      } catch {
-        /* ignore */
-      }
+
       setDownloadUrl(url);
       setDone(true);
       playUnlock();
@@ -436,15 +412,29 @@ function UnlockPage() {
       }, 2000);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      if (message === MISSING_DOWNLOAD_PASS) {
-        setFatalError("This unlock page has no download pass. Returning you to the mod page…");
+      failureCode ||= message;
+      if (failureCode === "too_fast") {
+        setFatalError(
+          `This unlock link was opened too early. Wait at least ${retryAfter} more second${retryAfter === 1 ? "" : "s"}, then reopen the unlock URL. This page will not redeem automatically.`,
+        );
+        return;
+      }
+      setFatalError(mapRedeemError(failureCode));
+      if (
+        [
+          "not_found",
+          "expired",
+          "already_used",
+          "ambiguous_session",
+          "invalid_version",
+          "invalid_slug",
+        ].includes(failureCode)
+      ) {
         window.setTimeout(() => {
           const destination = modSlug ? `/mods/${encodeURIComponent(modSlug)}#download` : "/mods";
           window.location.replace(destination);
         }, 1200);
-        return;
       }
-      setFatalError(message);
     }
   }
   return (
