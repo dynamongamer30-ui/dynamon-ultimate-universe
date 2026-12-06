@@ -8,6 +8,11 @@ const migrationPath = new URL(
   import.meta.url,
 );
 const migrationSql = await readFile(migrationPath, "utf8");
+const rateLimitMigrationPath = new URL(
+  "../supabase/migrations/20261206121500_atomic_secure_handoff_rate_limits.sql",
+  import.meta.url,
+);
+const rateLimitMigrationSql = await readFile(rateLimitMigrationPath, "utf8");
 const db = new PGlite();
 const userA = "11111111-1111-4111-8111-111111111111";
 const userB = "22222222-2222-4222-8222-222222222222";
@@ -61,6 +66,7 @@ before(async () => {
   await db.exec(`
     CREATE ROLE anon;
     CREATE ROLE authenticated;
+    CREATE ROLE service_role;
     CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid
       LANGUAGE sql STABLE
@@ -92,11 +98,13 @@ before(async () => {
       VALUES ('other-mod', '1.13.64', 'MOCK-OTHER-CIPHERTEXT', 0);
   `);
   await db.exec(migrationSql);
+  await db.exec(rateLimitMigrationSql);
 });
 
 beforeEach(async () => {
   await db.exec(`
     TRUNCATE public.secure_sessions;
+    TRUNCATE public.secure_handoff_rate_limits;
     UPDATE public.app_config
        SET data = '{"timer":1200,"minTimer":60}'::jsonb
      WHERE id = 'Security';
@@ -137,6 +145,55 @@ test("a second mod pass for the same browser/version is blocked while the first 
   assert.equal(second.ok, false);
   assert.equal(second.error, "ambiguous_session");
   assert.equal((await sessionRows()).length, 1);
+});
+
+test("creation is capped at 8 attempts per hour across fingerprints for one account", async () => {
+  for (let i = 0; i < 8; i += 1) {
+    const result = await createPass("example-mod", version, `profile-${i}`);
+    assert.equal(result.ok, true);
+  }
+
+  const blocked = await createPass("example-mod", version, "profile-8");
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.error, "rate_limited");
+  assert.ok(blocked.retryAfter > 0 && blocked.retryAfter <= 3600);
+
+  const { rows } = await db.query(
+    "SELECT pg_catalog.cardinality(request_times) AS request_count FROM public.secure_handoff_rate_limits WHERE user_id = $1 AND operation = 'create' LIMIT 1",
+    [userA],
+  );
+  assert.equal(rows[0].request_count, 8);
+
+  await setUser(userB);
+  assert.equal((await createPass()).ok, true, "the limit is isolated to the signed-in account");
+});
+
+test("redemption is capped at 60 attempts per hour per account, even across profiles", async () => {
+  for (let i = 0; i < 60; i += 1) {
+    const result = await redeem({
+      fp: `unmatched-profile-${i}`,
+      requestedVersion: `1.13.${i}`,
+    });
+    assert.equal(result.error, "not_found");
+  }
+
+  const blocked = await redeem({ fp: "another-profile", requestedVersion: "1.13.99" });
+  assert.equal(blocked.error, "rate_limited");
+  assert.ok(blocked.retryAfter > 0 && blocked.retryAfter <= 3600);
+});
+
+test("attempts expire from the sliding one-hour window and the lock is account-scoped", async () => {
+  await createPass();
+  await db.query(
+    "UPDATE public.secure_handoff_rate_limits SET request_times = ARRAY(SELECT attempted_at - interval '61 minutes' FROM pg_catalog.unnest(request_times) AS event(attempted_at)) WHERE user_id = $1 AND operation = 'create'",
+    [userA],
+  );
+  assert.equal((await createPass("example-mod", version, "new-profile")).ok, true);
+
+  const { rows } = await db.query(
+    "SELECT pg_catalog.pg_get_functiondef('public.consume_secure_handoff_rate_limit(text)'::regprocedure) AS definition LIMIT 1",
+  );
+  assert.match(rows[0].definition, /pg_advisory_xact_lock/);
 });
 
 test("waiting past 60 seconds alone does nothing; opening the URL after the wait redeems once", async () => {
@@ -229,7 +286,11 @@ test("the frontend does not persist or transmit pass tokens and has no wait-expi
   assert.doesNotMatch(modPage, /sessionStorage\.setItem\(["']dg_token/);
   assert.doesNotMatch(modPage, /search:\s*\{[^}]*token/i);
   assert.match(modPage, /p_version:\s*version/);
+  assert.match(modPage, /retryAfter/);
+  assert.match(modPage, /download-start limit/);
   assert.match(unlockPage, /redeem_secure_handoff/);
+  assert.match(unlockPage, /case "rate_limited"/);
+  assert.match(unlockPage, /retryAfter/);
   assert.doesNotMatch(unlockPage, /redeem_secure_session/);
   assert.doesNotMatch(unlockPage, /while\s*\(Date\.now\(\)/);
   assert.match(unlockPage, /sessionStorage\.removeItem\("dg_token"\)/);
@@ -242,7 +303,10 @@ test("only authenticated users can create or redeem; direct token redemption is 
       pg_catalog.has_function_privilege('authenticated', 'public.redeem_secure_handoff(text,text,text)', 'EXECUTE') AS can_handoff,
       pg_catalog.has_function_privilege('anon', 'public.create_secure_session(text,text,text)', 'EXECUTE') AS anon_can_create,
       pg_catalog.has_function_privilege('anon', 'public.redeem_secure_handoff(text,text,text)', 'EXECUTE') AS anon_can_handoff,
-      pg_catalog.has_function_privilege('authenticated', 'public.redeem_secure_session(text,text,text)', 'EXECUTE') AS can_redeem_token
+      pg_catalog.has_function_privilege('authenticated', 'public.redeem_secure_session(text,text,text)', 'EXECUTE') AS can_redeem_token,
+      pg_catalog.has_function_privilege('authenticated', 'public.create_secure_session_internal(text,text,text)', 'EXECUTE') AS can_call_internal_create,
+      pg_catalog.has_function_privilege('authenticated', 'public.redeem_secure_handoff_internal(text,text,text)', 'EXECUTE') AS can_call_internal_handoff,
+      pg_catalog.has_function_privilege('authenticated', 'public.consume_secure_handoff_rate_limit(text)', 'EXECUTE') AS can_call_limiter
   `);
   assert.deepEqual(rows[0], {
     can_create: true,
@@ -250,6 +314,9 @@ test("only authenticated users can create or redeem; direct token redemption is 
     anon_can_create: false,
     anon_can_handoff: false,
     can_redeem_token: false,
+    can_call_internal_create: false,
+    can_call_internal_handoff: false,
+    can_call_limiter: false,
   });
 });
 

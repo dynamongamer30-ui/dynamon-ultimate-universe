@@ -611,10 +611,18 @@ function FollowGate({
         ok: boolean;
         error?: string;
         waitSeconds?: number;
+        retryAfter?: number;
       } | null;
       if (!res || !res.ok) {
+        if (res?.error === "rate_limited") {
+          const seconds = Number.isFinite(res.retryAfter)
+            ? Math.max(1, Math.min(3600, Math.ceil(res.retryAfter!)))
+            : 3600;
+          throw new Error(
+            `You’ve reached the download-start limit. Please wait about ${seconds} second${seconds === 1 ? "" : "s"}, then try again.`,
+          );
+        }
         const map: Record<string, string> = {
-          rate_limited: "You’ve tried a few times in a row. Please wait a minute, then try again.",
           no_link: "This mod doesn’t have a download ready yet. Please check back soon.",
           version_mismatch: "This build changed. Refresh the mod page and restart the download.",
           ambiguous_session:

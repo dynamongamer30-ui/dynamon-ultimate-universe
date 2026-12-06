@@ -59,8 +59,12 @@ const INITIAL_STAGES: Stage[] = [
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function mapRedeemError(code?: string): string {
+function mapRedeemError(code?: string, retryAfter = 0): string {
   switch (code) {
+    case "rate_limited": {
+      const seconds = retryAfter > 0 ? retryAfter : 3600;
+      return `You've made too many unlock attempts. Please wait about ${seconds} second${seconds === 1 ? "" : "s"} before trying again.`;
+    }
     case "not_found":
       return "We couldn't find your download pass. Please start the download again.";
     case "already_used":
@@ -373,10 +377,17 @@ function UnlockPage() {
         redeemed = data as typeof redeemed;
         if (!redeemed || !redeemed.ok) {
           failureCode = redeemed?.error || "unknown";
-          const result = redeemed as (typeof redeemed & { waitSeconds?: number }) | null;
-          retryAfter = Number.isFinite(result?.waitSeconds)
-            ? Math.max(1, Math.min(1800, Math.floor(result!.waitSeconds!)))
-            : 0;
+          const result = redeemed as
+            | (typeof redeemed & {
+                waitSeconds?: number;
+                retryAfter?: number;
+              })
+            | null;
+          retryAfter = Number.isFinite(result?.retryAfter)
+            ? Math.max(1, Math.min(3600, Math.ceil(result!.retryAfter!)))
+            : Number.isFinite(result?.waitSeconds)
+              ? Math.max(1, Math.min(1800, Math.floor(result!.waitSeconds!)))
+              : 0;
           throw new Error(failureCode);
         }
       });
@@ -419,7 +430,7 @@ function UnlockPage() {
         );
         return;
       }
-      setFatalError(mapRedeemError(failureCode));
+      setFatalError(mapRedeemError(failureCode, retryAfter));
       if (
         [
           "not_found",
