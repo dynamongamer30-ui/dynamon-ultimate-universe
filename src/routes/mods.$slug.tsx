@@ -586,7 +586,6 @@ function FollowGate({
     followUrl ? "gate" : "verifying",
   );
   const [waiting, setWaiting] = useState(false);
-  const [waitSeconds, setWaitSeconds] = useState(60);
   const [errMsg, setErrMsg] = useState("");
   const started = useRef(false);
   const dialogRef = useDialogFocus(true, onClose);
@@ -610,7 +609,6 @@ function FollowGate({
       const res = data as {
         ok: boolean;
         error?: string;
-        waitSeconds?: number;
         retryAfter?: number;
       } | null;
       if (!res || !res.ok) {
@@ -633,11 +631,6 @@ function FollowGate({
         );
       }
 
-      setWaitSeconds(
-        Number.isFinite(res.waitSeconds)
-          ? Math.max(0, Math.min(1800, Math.floor(res.waitSeconds!)))
-          : 60,
-      );
       setWaiting(false);
       setStep("ready");
     } catch (e) {
@@ -732,22 +725,23 @@ function FollowGate({
               <ShieldCheck className="h-6 w-6" />
             </div>
             <h3 className="mt-4 font-display text-xl font-extrabold uppercase tracking-tight text-balance">
-              Secure pass ready
+              {followUrl ? "Finish the unlock steps" : "Secure pass ready"}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground text-pretty">
-              The minimum wait starts when the server creates your pass, not when you finish
-              Sub2Unlock. At least {waitSeconds} more second{waitSeconds === 1 ? "" : "s"} are
-              required. After completing the step, open the unlock URL. This tab will not send you
-              to Mega when the wait ends.
+              {followUrl
+                ? "Your secure pass is waiting on the server. Finish every required step in the external unlock flow, then use the version URL it gives you at the end. This page does not expose that URL or automatically open Mega."
+                : "Your secure pass is waiting on the server. When you are ready, open the version page below. This page will not send you to Mega automatically."}
             </p>
-            <a
-              href={`/unlock?v=${encodeURIComponent(version)}&slug=${encodeURIComponent(slug)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary/40"
-            >
-              <ExternalLink className="h-4 w-4" /> Open or reopen unlock page
-            </a>
+            {!followUrl && (
+              <a
+                href={`/unlock?v=${encodeURIComponent(version)}&slug=${encodeURIComponent(slug)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary/40"
+              >
+                <ExternalLink className="h-4 w-4" /> Open version page
+              </a>
+            )}
           </div>
         ) : (
           <div className="text-center">

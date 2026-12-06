@@ -288,6 +288,9 @@ test("the frontend does not persist or transmit pass tokens and has no wait-expi
   assert.match(modPage, /p_version:\s*version/);
   assert.match(modPage, /retryAfter/);
   assert.match(modPage, /download-start limit/);
+  assert.doesNotMatch(modPage, /Open or reopen unlock page/);
+  assert.match(modPage, /\{!followUrl && \(\s*<a\s+href=\{`\/unlock\?v=/);
+  assert.match(modPage, /use the version URL it gives you at the end/);
   assert.match(unlockPage, /redeem_secure_handoff/);
   assert.match(unlockPage, /case "rate_limited"/);
   assert.match(unlockPage, /retryAfter/);
