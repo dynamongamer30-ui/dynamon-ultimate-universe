@@ -21,6 +21,10 @@ export function Footer() {
                   src={branding.logoUrl}
                   alt=""
                   className="h-full w-full rounded-full object-cover"
+                  onError={(event) => {
+                    if (event.currentTarget.getAttribute("src") !== "/dynamon-gamer-avatar.png")
+                      event.currentTarget.src = "/dynamon-gamer-avatar.png";
+                  }}
                 />
               </span>
               <span className="font-display text-lg font-bold">{branding.siteName}</span>

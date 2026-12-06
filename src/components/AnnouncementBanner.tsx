@@ -26,21 +26,21 @@ export function AnnouncementBanner() {
 
   return (
     <div
-      className={`relative z-40 border-b bg-gradient-to-r px-4 py-2.5 text-center text-sm font-medium ${tone}`}
+      className={`relative z-40 border-b bg-gradient-to-r px-3 py-1.5 text-xs font-medium sm:px-4 sm:py-2.5 sm:text-center sm:text-sm ${tone}`}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-1.5">
-        <Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="mx-auto flex w-full max-w-7xl items-start gap-2 text-left sm:items-center sm:justify-center sm:gap-1.5 sm:text-center">
+        <Megaphone className="mt-3 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
         {announcement.href ? (
           <a
             href={announcement.href}
             target="_blank"
             rel="noreferrer"
-            className="touch-target inline-flex min-h-11 max-w-full items-center justify-center rounded-lg px-2 text-center leading-snug [overflow-wrap:anywhere] hover:bg-white/5 hover:underline"
+            className="touch-target inline-flex min-h-11 min-w-0 flex-1 items-center justify-start rounded-lg px-1 leading-snug [overflow-wrap:anywhere] hover:bg-white/5 hover:underline sm:max-w-full sm:flex-initial sm:justify-center sm:px-2 sm:text-center"
           >
             {announcement.message}
           </a>
         ) : (
-          <span className="min-w-0 max-w-full leading-snug [overflow-wrap:anywhere]">
+          <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere] sm:max-w-full sm:flex-initial sm:text-center">
             {announcement.message}
           </span>
         )}
@@ -53,7 +53,7 @@ export function AnnouncementBanner() {
             }
             setDismissed(true);
           }}
-          className="touch-target ml-2 grid place-items-center rounded-full hover:bg-white/10"
+          className="touch-target ml-auto grid shrink-0 place-items-center self-start rounded-full hover:bg-white/10 sm:ml-2 sm:self-auto"
           aria-label="Dismiss announcement"
         >
           <X className="h-3.5 w-3.5" />

@@ -13,13 +13,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AchievementsRouteImport } from './routes/achievements'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AdminAccountLinksRouteImport } from './routes/admin-account-links'
 import { Route as AdminControlRouteImport } from './routes/admin-control'
+import { Route as AdminGuidesRouteImport } from './routes/admin-guides'
 import { Route as AdminKeysRouteImport } from './routes/admin-keys'
 import { Route as AdminLoaderRouteImport } from './routes/admin-loader'
 import { Route as AdminNotificationsRouteImport } from './routes/admin-notifications'
 import { Route as AdminSupportRouteImport } from './routes/admin-support'
-import { Route as AdminAccountLinksRouteImport } from './routes/admin-account-links'
-import { Route as AdminGuidesRouteImport } from './routes/admin-guides'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -31,7 +31,6 @@ import { Route as ModsRouteImport } from './routes/mods'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as TelegramLinkRouteImport } from './routes/telegram.link'
 import { Route as RewardsRouteImport } from './routes/rewards'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as CampaignPrefixSlugRouteImport } from './routes/$campaignPrefix.$slug'
@@ -40,6 +39,7 @@ import { Route as DiwaliPassSlugRouteImport } from './routes/diwali-pass.$slug'
 import { Route as LinksGetKeyRouteImport } from './routes/links.get-key'
 import { Route as ModsIndexRouteImport } from './routes/mods.index'
 import { Route as ModsSlugRouteImport } from './routes/mods.$slug'
+import { Route as TelegramLinkRouteImport } from './routes/telegram.link'
 import { Route as ApiBotCatalogRouteImport } from './routes/api.bot.catalog'
 import { Route as ApiBotGuidesRouteImport } from './routes/api.bot.guides'
 import { Route as PhoenixPassClaimSlugRouteImport } from './routes/phoenix-pass.claim.$slug'
@@ -64,9 +64,19 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAccountLinksRoute = AdminAccountLinksRouteImport.update({
+  id: '/admin-account-links',
+  path: '/admin-account-links',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminControlRoute = AdminControlRouteImport.update({
   id: '/admin-control',
   path: '/admin-control',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminGuidesRoute = AdminGuidesRouteImport.update({
+  id: '/admin-guides',
+  path: '/admin-guides',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminKeysRoute = AdminKeysRouteImport.update({
@@ -87,16 +97,6 @@ const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
 const AdminSupportRoute = AdminSupportRouteImport.update({
   id: '/admin-support',
   path: '/admin-support',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminAccountLinksRoute = AdminAccountLinksRouteImport.update({
-  id: '/admin-account-links',
-  path: '/admin-account-links',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminGuidesRoute = AdminGuidesRouteImport.update({
-  id: '/admin-guides',
-  path: '/admin-guides',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -154,11 +154,6 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TelegramLinkRoute = TelegramLinkRouteImport.update({
-  id: '/telegram/link',
-  path: '/telegram/link',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RewardsRoute = RewardsRouteImport.update({
   id: '/rewards',
   path: '/rewards',
@@ -199,6 +194,11 @@ const ModsSlugRoute = ModsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => ModsRoute,
 } as any)
+const TelegramLinkRoute = TelegramLinkRouteImport.update({
+  id: '/telegram/link',
+  path: '/telegram/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBotCatalogRoute = ApiBotCatalogRouteImport.update({
   id: '/api/bot/catalog',
   path: '/api/bot/catalog',
@@ -220,13 +220,13 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/achievements': typeof AchievementsRoute
   '/admin': typeof AdminRoute
+  '/admin-account-links': typeof AdminAccountLinksRoute
   '/admin-control': typeof AdminControlRoute
+  '/admin-guides': typeof AdminGuidesRoute
   '/admin-keys': typeof AdminKeysRoute
   '/admin-loader': typeof AdminLoaderRoute
   '/admin-notifications': typeof AdminNotificationsRoute
   '/admin-support': typeof AdminSupportRoute
-  '/admin-account-links': typeof AdminAccountLinksRoute
-  '/admin-guides': typeof AdminGuidesRoute
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRouteWithChildren
   '/contact': typeof ContactRoute
@@ -238,7 +238,6 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
-  '/telegram/link': typeof TelegramLinkRoute
   '/rewards': typeof RewardsRoute
   '/unlock': typeof UnlockRoute
   '/$campaignPrefix/$slug': typeof CampaignPrefixSlugRoute
@@ -246,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/diwali-pass/$slug': typeof DiwaliPassSlugRoute
   '/links/get-key': typeof LinksGetKeyRoute
   '/mods/$slug': typeof ModsSlugRoute
+  '/telegram/link': typeof TelegramLinkRoute
   '/mods/': typeof ModsIndexRoute
   '/api/bot/catalog': typeof ApiBotCatalogRoute
   '/api/bot/guides': typeof ApiBotGuidesRoute
@@ -256,13 +256,13 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/achievements': typeof AchievementsRoute
   '/admin': typeof AdminRoute
+  '/admin-account-links': typeof AdminAccountLinksRoute
   '/admin-control': typeof AdminControlRoute
+  '/admin-guides': typeof AdminGuidesRoute
   '/admin-keys': typeof AdminKeysRoute
   '/admin-loader': typeof AdminLoaderRoute
   '/admin-notifications': typeof AdminNotificationsRoute
   '/admin-support': typeof AdminSupportRoute
-  '/admin-account-links': typeof AdminAccountLinksRoute
-  '/admin-guides': typeof AdminGuidesRoute
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRouteWithChildren
   '/contact': typeof ContactRoute
@@ -273,7 +273,6 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
-  '/telegram/link': typeof TelegramLinkRoute
   '/rewards': typeof RewardsRoute
   '/unlock': typeof UnlockRoute
   '/$campaignPrefix/$slug': typeof CampaignPrefixSlugRoute
@@ -281,8 +280,10 @@ export interface FileRoutesByTo {
   '/diwali-pass/$slug': typeof DiwaliPassSlugRoute
   '/links/get-key': typeof LinksGetKeyRoute
   '/mods/$slug': typeof ModsSlugRoute
+  '/telegram/link': typeof TelegramLinkRoute
   '/mods': typeof ModsIndexRoute
   '/api/bot/catalog': typeof ApiBotCatalogRoute
+  '/api/bot/guides': typeof ApiBotGuidesRoute
   '/phoenix-pass/claim/$slug': typeof PhoenixPassClaimSlugRoute
 }
 export interface FileRoutesById {
@@ -291,13 +292,13 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/achievements': typeof AchievementsRoute
   '/admin': typeof AdminRoute
+  '/admin-account-links': typeof AdminAccountLinksRoute
   '/admin-control': typeof AdminControlRoute
+  '/admin-guides': typeof AdminGuidesRoute
   '/admin-keys': typeof AdminKeysRoute
   '/admin-loader': typeof AdminLoaderRoute
   '/admin-notifications': typeof AdminNotificationsRoute
   '/admin-support': typeof AdminSupportRoute
-  '/admin-account-links': typeof AdminAccountLinksRoute
-  '/admin-guides': typeof AdminGuidesRoute
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRouteWithChildren
   '/contact': typeof ContactRoute
@@ -316,8 +317,10 @@ export interface FileRoutesById {
   '/diwali-pass/$slug': typeof DiwaliPassSlugRoute
   '/links/get-key': typeof LinksGetKeyRoute
   '/mods/$slug': typeof ModsSlugRoute
+  '/telegram/link': typeof TelegramLinkRoute
   '/mods/': typeof ModsIndexRoute
   '/api/bot/catalog': typeof ApiBotCatalogRoute
+  '/api/bot/guides': typeof ApiBotGuidesRoute
   '/phoenix-pass/claim/$slug': typeof PhoenixPassClaimSlugRoute
 }
 export interface FileRouteTypes {
@@ -327,13 +330,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/achievements'
     | '/admin'
+    | '/admin-account-links'
     | '/admin-control'
+    | '/admin-guides'
     | '/admin-keys'
     | '/admin-loader'
     | '/admin-notifications'
     | '/admin-support'
-    | '/admin-account-links'
-    | '/admin-guides'
     | '/auth'
     | '/claim'
     | '/contact'
@@ -345,7 +348,6 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/privacy'
     | '/profile'
-    | '/telegram/link'
     | '/rewards'
     | '/unlock'
     | '/$campaignPrefix/$slug'
@@ -353,6 +355,7 @@ export interface FileRouteTypes {
     | '/diwali-pass/$slug'
     | '/links/get-key'
     | '/mods/$slug'
+    | '/telegram/link'
     | '/mods/'
     | '/api/bot/catalog'
     | '/api/bot/guides'
@@ -363,13 +366,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/achievements'
     | '/admin'
+    | '/admin-account-links'
     | '/admin-control'
+    | '/admin-guides'
     | '/admin-keys'
     | '/admin-loader'
     | '/admin-notifications'
     | '/admin-support'
-    | '/admin-account-links'
-    | '/admin-guides'
     | '/auth'
     | '/claim'
     | '/contact'
@@ -380,7 +383,6 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/privacy'
     | '/profile'
-    | '/telegram/link'
     | '/rewards'
     | '/unlock'
     | '/$campaignPrefix/$slug'
@@ -388,8 +390,10 @@ export interface FileRouteTypes {
     | '/diwali-pass/$slug'
     | '/links/get-key'
     | '/mods/$slug'
+    | '/telegram/link'
     | '/mods'
     | '/api/bot/catalog'
+    | '/api/bot/guides'
     | '/phoenix-pass/claim/$slug'
   id:
     | '__root__'
@@ -397,12 +401,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/achievements'
     | '/admin'
+    | '/admin-account-links'
     | '/admin-control'
+    | '/admin-guides'
     | '/admin-keys'
     | '/admin-loader'
     | '/admin-notifications'
-    | '/admin-account-links'
-    | '/admin-guides'
+    | '/admin-support'
     | '/auth'
     | '/claim'
     | '/contact'
@@ -421,8 +426,10 @@ export interface FileRouteTypes {
     | '/diwali-pass/$slug'
     | '/links/get-key'
     | '/mods/$slug'
+    | '/telegram/link'
     | '/mods/'
     | '/api/bot/catalog'
+    | '/api/bot/guides'
     | '/phoenix-pass/claim/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -431,13 +438,13 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AchievementsRoute: typeof AchievementsRoute
   AdminRoute: typeof AdminRoute
+  AdminAccountLinksRoute: typeof AdminAccountLinksRoute
   AdminControlRoute: typeof AdminControlRoute
+  AdminGuidesRoute: typeof AdminGuidesRoute
   AdminKeysRoute: typeof AdminKeysRoute
   AdminLoaderRoute: typeof AdminLoaderRoute
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminSupportRoute: typeof AdminSupportRoute
-  AdminAccountLinksRoute: typeof AdminAccountLinksRoute
-  AdminGuidesRoute: typeof AdminGuidesRoute
   AuthRoute: typeof AuthRoute
   ClaimRoute: typeof ClaimRouteWithChildren
   ContactRoute: typeof ContactRoute
@@ -449,12 +456,12 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
-  TelegramLinkRoute: typeof TelegramLinkRoute
   RewardsRoute: typeof RewardsRoute
   UnlockRoute: typeof UnlockRoute
   CampaignPrefixSlugRoute: typeof CampaignPrefixSlugRoute
   DiwaliPassSlugRoute: typeof DiwaliPassSlugRoute
   LinksGetKeyRoute: typeof LinksGetKeyRoute
+  TelegramLinkRoute: typeof TelegramLinkRoute
   ApiBotCatalogRoute: typeof ApiBotCatalogRoute
   ApiBotGuidesRoute: typeof ApiBotGuidesRoute
   PhoenixPassClaimSlugRoute: typeof PhoenixPassClaimSlugRoute
@@ -490,11 +497,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin-account-links': {
+      id: '/admin-account-links'
+      path: '/admin-account-links'
+      fullPath: '/admin-account-links'
+      preLoaderRoute: typeof AdminAccountLinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin-control': {
       id: '/admin-control'
       path: '/admin-control'
       fullPath: '/admin-control'
       preLoaderRoute: typeof AdminControlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin-guides': {
+      id: '/admin-guides'
+      path: '/admin-guides'
+      fullPath: '/admin-guides'
+      preLoaderRoute: typeof AdminGuidesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin-keys': {
@@ -523,34 +544,6 @@ declare module '@tanstack/react-router' {
       path: '/admin-support'
       fullPath: '/admin-support'
       preLoaderRoute: typeof AdminSupportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin-account-links': {
-      id: '/admin-account-links'
-      path: '/admin-account-links'
-      fullPath: '/admin-account-links'
-      preLoaderRoute: typeof AdminAccountLinksRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin-guides': {
-      id: '/admin-guides'
-      path: '/admin-guides'
-      fullPath: '/admin-guides'
-      preLoaderRoute: typeof AdminGuidesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin-guides': {
-      id: '/admin-guides'
-      path: '/admin-guides'
-      fullPath: '/admin-guides'
-      preLoaderRoute: typeof AdminGuidesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin-account-links': {
-      id: '/admin-account-links'
-      path: '/admin-account-links'
-      fullPath: '/admin-account-links'
-      preLoaderRoute: typeof AdminAccountLinksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -630,13 +623,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/telegram/link': {
-      id: '/telegram/link'
-      path: '/telegram/link'
-      fullPath: '/telegram/link'
-      preLoaderRoute: typeof TelegramLinkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/rewards': {
       id: '/rewards'
       path: '/rewards'
@@ -693,6 +679,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModsSlugRouteImport
       parentRoute: typeof ModsRoute
     }
+    '/telegram/link': {
+      id: '/telegram/link'
+      path: '/telegram/link'
+      fullPath: '/telegram/link'
+      preLoaderRoute: typeof TelegramLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/bot/catalog': {
       id: '/api/bot/catalog'
       path: '/api/bot/catalog'
@@ -744,13 +737,13 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AchievementsRoute: AchievementsRoute,
   AdminRoute: AdminRoute,
+  AdminAccountLinksRoute: AdminAccountLinksRoute,
   AdminControlRoute: AdminControlRoute,
+  AdminGuidesRoute: AdminGuidesRoute,
   AdminKeysRoute: AdminKeysRoute,
   AdminLoaderRoute: AdminLoaderRoute,
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminSupportRoute: AdminSupportRoute,
-  AdminAccountLinksRoute: AdminAccountLinksRoute,
-  AdminGuidesRoute: AdminGuidesRoute,
   AuthRoute: AuthRoute,
   ClaimRoute: ClaimRouteWithChildren,
   ContactRoute: ContactRoute,
@@ -762,12 +755,12 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
-  TelegramLinkRoute: TelegramLinkRoute,
   RewardsRoute: RewardsRoute,
   UnlockRoute: UnlockRoute,
   CampaignPrefixSlugRoute: CampaignPrefixSlugRoute,
   DiwaliPassSlugRoute: DiwaliPassSlugRoute,
   LinksGetKeyRoute: LinksGetKeyRoute,
+  TelegramLinkRoute: TelegramLinkRoute,
   ApiBotCatalogRoute: ApiBotCatalogRoute,
   ApiBotGuidesRoute: ApiBotGuidesRoute,
   PhoenixPassClaimSlugRoute: PhoenixPassClaimSlugRoute,

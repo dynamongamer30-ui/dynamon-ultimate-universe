@@ -71,7 +71,7 @@ export function SocialStrip({ variant = "full" }: { variant?: "full" | "compact"
 
   return (
     <section className="relative overflow-hidden rounded-3xl glass p-6 sm:p-10">
-      <div className="relative grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div className="relative grid gap-6 lg:grid-cols-[minmax(18rem,1fr)_auto] lg:items-center">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-ink">
             Join the Universe

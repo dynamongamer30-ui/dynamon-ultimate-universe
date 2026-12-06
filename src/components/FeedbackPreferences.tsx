@@ -14,6 +14,7 @@ export function FeedbackPreferences() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const radioGroup = useRef<HTMLDivElement>(null);
   const current = options.find((option) => option.value === preference) ?? options[0];
 
   useEffect(() => {
@@ -73,15 +74,47 @@ export function FeedbackPreferences() {
               aria-hidden="true"
             />
           </div>
-          <div className="grid gap-1" role="radiogroup" aria-label="Feedback preference">
-            {options.map((option) => (
+          <div
+            ref={radioGroup}
+            className="grid gap-1"
+            role="radiogroup"
+            aria-label="Feedback preference"
+          >
+            {options.map((option, index) => (
               <button
                 key={option.value}
                 type="button"
                 role="radio"
                 aria-checked={preference === option.value}
+                tabIndex={preference === option.value ? 0 : -1}
                 className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-card/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 onClick={() => setPreference(option.value)}
+                onKeyDown={(event) => {
+                  let nextIndex: number | undefined;
+                  switch (event.key) {
+                    case "ArrowRight":
+                    case "ArrowDown":
+                      nextIndex = (index + 1) % options.length;
+                      break;
+                    case "ArrowLeft":
+                    case "ArrowUp":
+                      nextIndex = (index + options.length - 1) % options.length;
+                      break;
+                    case "Home":
+                      nextIndex = 0;
+                      break;
+                    case "End":
+                      nextIndex = options.length - 1;
+                      break;
+                    default:
+                      return;
+                  }
+                  event.preventDefault();
+                  setPreference(options[nextIndex].value);
+                  radioGroup.current
+                    ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+                    [nextIndex]?.focus();
+                }}
               >
                 <span>
                   <span className="block font-semibold">{option.label}</span>

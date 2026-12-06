@@ -60,6 +60,8 @@ export function Header() {
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (event.target instanceof Element && event.target.closest("#feedback-preferences-panel"))
+        return;
       if (searchOpen) {
         setSearchOpen(false);
         searchButtonRef.current?.focus();
