@@ -4,7 +4,7 @@ import { checkAppPolicy } from "./app-policy.js";
 // This Worker serves the Android V2 gate and the generator's internal issuer.
 // Keep the existing production Worker and its bindings; do not create a parallel environment.
 
-const VERSION = "v2-production-20261120";
+const VERSION = "v2-production-20261206";
 const te = new TextEncoder();
 
 const json = (data, status = 200) =>
@@ -394,6 +394,68 @@ async function issue(req, env) {
   });
 }
 
+// Redeem code -> server-side spin wheel -> extends the license. The roll never happens on the phone.
+// The phone proves it holds the enrolled device key, exactly like /v2/renew, and also sends the license key
+// so the database can check it matches the lease (the same key the worker hashed at activation).
+async function redeem(req, env) {
+  const b = await requestBody(req);
+  const policy = await checkAppPolicy(env, b.client_version_code);
+  if (policy) return json({ error: policy.error }, policy.status);
+
+  const lease = await tokenRead(env.SESSION_SIGNING_SECRET, "RV2:lease", b.lease);
+  const challengeToken = await tokenRead(env.SESSION_SIGNING_SECRET, "RV2:challenge", b.challenge);
+  if (
+    !lease ||
+    lease.aud !== "protected-menu" ||
+    !challengeToken ||
+    challengeToken.aud !== "device-proof"
+  ) {
+    return json({ error: "Session expired" }, 401);
+  }
+
+  const license = typeof b.license_key === "string" ? b.license_key.trim().toUpperCase() : "";
+  const code = typeof b.code === "string" ? b.code.trim().toUpperCase() : "";
+  if (!/^(?:DG|VIP|DGVIP)-[A-Z0-9]{6,16}$/.test(license) || !/^[A-Z0-9-]{6,32}$/.test(code)) {
+    return json({ ok: false, status: "invalid" });
+  }
+
+  const thumb = await verifyProof(
+    b.public_key_spki,
+    b.signature,
+    "RV2-REDEEM\n" + b.challenge + "\n" + b.lease + "\n" + license + "\n" + code,
+  );
+  if (!thumb || thumb !== lease.thumbprint) {
+    return json({ error: "Device signature invalid" }, 401);
+  }
+
+  const keyHash = hex(await hmac(env.LICENSE_HMAC_PEPPER, "rv-v2:license:v1:" + license));
+  const dice = crypto.getRandomValues(new Uint32Array(2));
+  const row = await rpc(env, "rv2_redeem_code", {
+    p_license_id: lease.license_id,
+    p_key: license,
+    p_key_hmac: keyHash,
+    p_thumbprint: thumb,
+    p_code: code,
+    p_roll: dice[0] / 4294967296,
+    p_pick: dice[1] / 4294967296,
+  });
+
+  if (!row || typeof row.status !== "string") {
+    return json({ error: "Redeem unavailable" }, 503);
+  }
+  if (row.status === "license") return json({ error: "Session expired" }, 401);
+  if (row.status !== "won" && row.status !== "none") {
+    return json({ ok: false, status: row.status });
+  }
+  return json({
+    ok: true,
+    status: row.status,
+    tier: row.tier,
+    hours: row.hours,
+    expires_at: row.license_expiry,
+  });
+}
+
 export default {
   async fetch(req, env) {
     const path = new URL(req.url).pathname;
@@ -423,6 +485,10 @@ export default {
 
       if (path === "/v2/renew" && req.method === "POST") {
         return await renew(req, env);
+      }
+
+      if (path === "/v2/redeem" && req.method === "POST") {
+        return await redeem(req, env);
       }
 
       if (path === "/v2/internal/issue" && req.method === "POST") {
