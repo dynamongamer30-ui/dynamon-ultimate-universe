@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import {
   Lock,
   ShieldCheck,
-  Fingerprint,
+  KeyRound,
   Unlock,
   Loader2,
   Check,
@@ -17,10 +17,9 @@ import {
 import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
 import { Cipher } from "@/lib/cipher";
-import { getDownloadDeviceId } from "@/lib/fingerprint";
 import { playError, playSoft, playUnlock } from "@/lib/sound";
 
-type UnlockSearch = { v?: string; slug?: string };
+type UnlockSearch = { v?: string; slug?: string; t?: string };
 
 const VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -30,6 +29,7 @@ export const Route = createFileRoute("/unlock")({
   validateSearch: (s: Record<string, unknown>): UnlockSearch => ({
     v: typeof s.v === "string" ? s.v : undefined,
     slug: typeof s.slug === "string" ? s.slug : undefined,
+    t: typeof s.t === "string" ? s.t : undefined,
   }),
   head: () => ({
     meta: [
@@ -52,7 +52,7 @@ type Stage = {
 
 const INITIAL_STAGES: Stage[] = [
   { id: 0, title: "Opening a private connection", Icon: Lock, status: "pending" },
-  { id: 1, title: "Identifying this browser", Icon: Fingerprint, status: "pending" },
+  { id: 1, title: "Checking your secure pass", Icon: KeyRound, status: "pending" },
   { id: 2, title: "Resolving your server-side pass", Icon: ShieldCheck, status: "pending" },
   { id: 3, title: "Unsealing your download", Icon: Unlock, status: "pending" },
 ];
@@ -302,7 +302,7 @@ function StatusIcon({ status }: { status: StageStatus }) {
 }
 function UnlockPage() {
   const reducedMotion = useReducedMotionPreference();
-  const { v: buildVersion, slug: modSlug } = Route.useSearch();
+  const { v: buildVersion, slug: modSlug, t: handoffToken } = Route.useSearch();
   const [stages, setStages] = useState<Stage[]>(INITIAL_STAGES);
   const [done, setDone] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
@@ -352,15 +352,11 @@ function UnlockPage() {
         return { version, slug: modSlug ?? null };
       });
 
-      // 1. The stable first-party profile ID is shared by same-origin tabs;
-      //    it is an identifier, not the one-time download pass.
-      const fingerprint = await runStage(1, async () => {
-        const fp = getDownloadDeviceId();
-        if (!fp)
-          throw new Error(
-            "We could not establish this browser's download identity. Enable site storage, then restart from the mod page.",
-          );
-        return fp;
+      // Keep the one-time pass in the URL so the handoff survives a new tab.
+      const token = await runStage(1, async () => {
+        const value = handoffToken?.trim() || "";
+        if (!value || value.length > 2048) throw new Error("invalid_token");
+        return value;
       });
 
       // This RPC happens only because the unlock URL was opened. The server
@@ -369,7 +365,7 @@ function UnlockPage() {
         null;
       await runStage(2, async () => {
         const { data, error } = await supabase.rpc("redeem_secure_handoff", {
-          p_fingerprint: fingerprint,
+          p_token: token,
           p_version: request.version,
           p_slug: request.slug,
         });
@@ -436,6 +432,7 @@ function UnlockPage() {
           "not_found",
           "expired",
           "already_used",
+          "invalid_token",
           "ambiguous_session",
           "invalid_version",
           "invalid_slug",

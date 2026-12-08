@@ -1507,7 +1507,7 @@ export type Database = {
         Returns: Json;
       };
       redeem_secure_handoff: {
-        Args: { p_fingerprint: string; p_version: string; p_slug?: string | null };
+        Args: { p_token: string; p_version: string; p_slug?: string | null };
         Returns: Json;
       };
       run_phoenix_pass_giveaway: { Args: never; Returns: undefined };
