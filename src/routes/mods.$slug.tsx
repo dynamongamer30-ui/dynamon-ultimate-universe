@@ -1,5 +1,3 @@
-import { TrackBuildView } from "@/hooks/useBuildActivity";
-import "@/components/build-experience.css";
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -587,6 +585,11 @@ function FollowGate({
   );
   const [waiting, setWaiting] = useState(false);
   const [errMsg, setErrMsg] = useState("");
+  // The unlock URL is keyed by this session's own token (not the browser's
+  // fingerprint): opening the link in a different tab/browser/incognito
+  // window — which earn-link/shortener redirects commonly do — no longer
+  // breaks the handoff, since the token is self-contained in the URL.
+  const [unlockToken, setUnlockToken] = useState<string | null>(null);
   const started = useRef(false);
   const dialogRef = useDialogFocus(true, onClose);
 
@@ -597,8 +600,9 @@ function FollowGate({
       if (!fingerprint)
         throw new Error("Enable site storage in your browser, then restart the download.");
 
-      // Server-side only: creates a pending pass but returns no token or link.
-      // The later unlock URL resolves it by account, profile ID and version.
+      // Server-side only: creates a pending pass and returns its one-time
+      // token. The unlock URL carries that token; it is still bound to this
+      // signed-in account and the mod's version on the server.
       const { data, error } = await supabase.rpc("create_secure_session", {
         p_slug: slug,
         p_fingerprint: fingerprint,
@@ -610,6 +614,7 @@ function FollowGate({
         ok: boolean;
         error?: string;
         retryAfter?: number;
+        token?: string;
       } | null;
       if (!res || !res.ok) {
         if (res?.error === "rate_limited") {
@@ -630,7 +635,9 @@ function FollowGate({
           map[res?.error || ""] || "We couldn’t start the download. Please try again.",
         );
       }
+      if (!res.token) throw new Error("We couldn’t start the download. Please try again.");
 
+      setUnlockToken(res.token);
       setWaiting(false);
       setStep("ready");
     } catch (e) {
@@ -732,9 +739,9 @@ function FollowGate({
                 ? "Your secure pass is waiting on the server. Finish every required step in the external unlock flow, then use the version URL it gives you at the end. This page does not expose that URL or automatically open Mega."
                 : "Your secure pass is waiting on the server. When you are ready, open the version page below. This page will not send you to Mega automatically."}
             </p>
-            {!followUrl && (
+            {!followUrl && unlockToken && (
               <a
-                href={`/unlock?v=${encodeURIComponent(version)}&slug=${encodeURIComponent(slug)}`}
+                href={`/unlock?v=${encodeURIComponent(version)}&slug=${encodeURIComponent(slug)}&t=${encodeURIComponent(unlockToken)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary/40"
