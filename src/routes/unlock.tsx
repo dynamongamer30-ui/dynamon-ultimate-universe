@@ -384,7 +384,7 @@ function UnlockPage() {
         const { data, error } = await supabase.rpc("redeem_secure_handoff", {
           p_token: token,
           p_version: request.version,
-          p_slug: request.slug,
+          p_slug: request.slug ?? undefined,
         });
         if (error) throw new Error("Secure channel error. Please try again.");
         redeemed = data as typeof redeemed;
