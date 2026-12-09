@@ -18,6 +18,16 @@ const reconcileMigrationPath = new URL(
   import.meta.url,
 );
 const reconcileMigrationSql = await readFile(reconcileMigrationPath, "utf8");
+const publicOverridesViewPath = new URL(
+  "../supabase/migrations/20261209061938_public_mod_overrides_safe_view.sql",
+  import.meta.url,
+);
+const publicOverridesViewSql = await readFile(publicOverridesViewPath, "utf8");
+const privateOverridesPath = new URL(
+  "../supabase/migrations/20261209062000_restrict_mod_overrides_direct_reads.sql",
+  import.meta.url,
+);
+const privateOverridesSql = await readFile(privateOverridesPath, "utf8");
 const db = new PGlite();
 const userA = "11111111-1111-4111-8111-111111111111";
 const userB = "22222222-2222-4222-8222-222222222222";
