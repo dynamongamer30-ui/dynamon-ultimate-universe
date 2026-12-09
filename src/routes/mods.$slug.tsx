@@ -153,12 +153,10 @@ function ModDetail() {
   }, [passIdentity]);
   useEffect(() => setPassOpen(null), [passIdentity]);
 
-  // Only check whether a link is configured — never decrypt it here.
-  // The plaintext/ciphertext link is now only ever revealed through
-  // create_secure_session() -> /unlock -> redeem_secure_handoff(), all
-  // server-side and one-time-use. It used to be decrypted right here on
-  // page load, before any gate — anyone reading the anon REST response
-  // for mod_overrides plus the bundled cipher key could pull it directly.
+  // Public pages read the security-barrier public_mod_overrides view.
+  // It exposes only a has_download flag, never download_url or mega_enc.
+  // Raw download destinations remain owner-only and are returned to users
+  // only through the authenticated, one-time secure handoff.
   const ov = overrides[mod.slug];
   // The route loader's `mod` is the static base definition (no admin seed,
   // no real user data folded in — used for name/description/etc). For the
