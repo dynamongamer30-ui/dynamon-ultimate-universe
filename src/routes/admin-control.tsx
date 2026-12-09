@@ -44,8 +44,22 @@ import { toast } from "sonner";
 import { WebsiteAppearanceEditor } from "@/components/WebsiteAppearanceEditor";
 import { useOwnerMutation } from "@/hooks/useOwnerMutation";
 
+function assertSafeHttpUrl(value: string, label: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`${label} must be a valid HTTP(S) URL. Your draft is retained.`);
+  }
+  if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+    throw new Error(`${label} must use HTTP(S) and cannot contain embedded credentials. Your draft is retained.`);
+  }
+}
+
 export const Route = createFileRoute("/admin-control")({
-  ssr: false,
+  ssr: false
   head: () => ({
     meta: [
       { title: "Control Panel — Dynamon Universe" },
@@ -618,6 +632,9 @@ function ModRowEditor({
         throw new Error(
           "Changelog must be a list of versions, dates and note lists. Your draft is retained.",
         );
+      assertSafeHttpUrl(v.download_url, "Fallback download URL");
+      assertSafeHttpUrl(v.mega, "MEGA download URL");
+      assertSafeHttpUrl(v.follow, "Follow URL");
       const features = v.features
         .split("\n")
         .map((s) => s.trim())
@@ -638,7 +655,7 @@ function ModRowEditor({
         seed_rating_points: v.seed_rating_points === "" ? null : Number(v.seed_rating_points),
         seed_rating_count: v.seed_rating_count === "" ? null : Number(v.seed_rating_count),
         seed_review_likes: v.seed_review_likes === "" ? null : Number(v.seed_review_likes),
-        download_url: v.download_url || null,
+        download_url: v.download_url.trim() || null,
         // Encrypt the MEGA + Follow links so the ciphertext (not the raw URL) is
         // what's stored and shipped to the public site.
         mega_enc: v.mega.trim() ? Cipher.encrypt(v.mega.trim()) : null,
