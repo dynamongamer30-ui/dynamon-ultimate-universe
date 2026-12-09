@@ -164,6 +164,50 @@ beforeEach(async () => {
   await setUser(userA);
 });
 
+test("public mod overrides view exposes availability but not raw download destinations", async () => {
+  const { rows: columns } = await db.query(
+    "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'public_mod_overrides'",
+  );
+  const names = columns.map((row) => row.column_name);
+  assert.equal(names.includes("mega_enc"), false);
+  assert.equal(names.includes("download_url"), false);
+  const { rows } = await db.query(
+    "SELECT has_download, follow_enc FROM public.public_mod_overrides WHERE slug = 'example-mod'",
+  );
+  assert.equal(rows[0].has_download, true);
+  assert.equal(rows[0].follow_enc, null);
+});
+
+test("anonymous users see only the safe view; raw download fields are owner-only", async () => {
+  await setUser(userB);
+  await db.exec("SET ROLE anon");
+  const { rows: publicRows } = await db.query(
+    "SELECT has_download FROM public.public_mod_overrides WHERE slug = 'example-mod'",
+  );
+  assert.equal(publicRows[0].has_download, true);
+  await assert.rejects(
+    db.query("SELECT mega_enc FROM public.mod_overrides WHERE slug = 'example-mod'"),
+  );
+  await db.exec("RESET ROLE");
+
+  await setUser(userB);
+  await db.exec("SET ROLE authenticated");
+  const { rows: nonOwnerRows } = await db.query(
+    "SELECT mega_enc FROM public.mod_overrides WHERE slug = 'example-mod'",
+  );
+  assert.equal(nonOwnerRows.length, 0);
+  await db.exec("RESET ROLE");
+
+  await setUser(userA);
+  await db.exec("SET ROLE authenticated");
+  const { rows: ownerRows } = await db.query(
+    "SELECT mega_enc FROM public.mod_overrides WHERE slug = 'example-mod'",
+  );
+  assert.equal(ownerRows.length, 1);
+  assert.equal(ownerRows[0].mega_enc, mockCiphertext);
+  await db.exec("RESET ROLE");
+});
+
 test("create returns a token identifying the inserted session row", async () => {
   const created = await createPass();
   assert.deepEqual(Object.keys(created).sort(), ["ok", "token", "waitSeconds"]);
