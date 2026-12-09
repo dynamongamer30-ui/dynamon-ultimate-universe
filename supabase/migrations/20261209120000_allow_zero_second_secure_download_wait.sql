@@ -172,8 +172,7 @@ BEGIN
 
   RETURN pg_catalog.jsonb_build_object('ok', true, 'token', v_token, 'waitSeconds', v_min_timer);
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.redeem_secure_handoff_internal(p_token text, p_version text, p_slug text DEFAULT NULL::text)
  RETURNS jsonb
