@@ -736,24 +736,13 @@ function FollowGate({
               <ShieldCheck className="h-6 w-6" />
             </div>
             <h3 className="mt-4 font-display text-xl font-extrabold uppercase tracking-tight text-balance">
-              {followUrl ? "Finish the unlock steps" : "Secure pass ready"}
+              {followUrl ? "One more step" : "Getting your download ready"}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground text-pretty">
               {followUrl
-                ? "Finish the external step in the tab that opened, then return here and use the secure pass link below."
-                : "Your secure pass is waiting on the server. When you are ready, open the version page below. This page will not send you to Mega automatically."}
+                ? "Complete the page that opened. Your download will continue from its final step."
+                : "Your download is being prepared. Please keep this page open."}
             </p>
-            {unlockToken && (
-              <a
-                href={`/unlock?v=${encodeURIComponent(version)}&slug=${encodeURIComponent(slug)}&t=${encodeURIComponent(unlockToken)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary/40"
-              >
-                <ExternalLink className="h-4 w-4" />
-                {followUrl ? "I finished — open secure download" : "Open version page"}
-              </a>
-            )}
           </div>
         ) : (
           <div className="text-center">
