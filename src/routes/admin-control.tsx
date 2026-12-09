@@ -1,7 +1,7 @@
 import { OwnerPhoenixPanel } from "@/components/OwnerPhoenixPanel";
 import { BrandLogoUpload } from "@/components/BrandLogoUpload";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useAutosave } from "@/hooks/useAutosave";
 import {
   Shield,
@@ -33,7 +33,7 @@ import {
   type SiteBranding,
   type Announcement,
   type Socials,
-  type ModOverride,
+  type OwnerModOverride,
 } from "@/hooks/useSiteSettings";
 import { OwnerAvatarsEditor } from "@/components/OwnerAvatarsEditor";
 import { OwnerAccountsEditor, OwnerTimingEditor } from "@/components/OwnerConfigurationEditors";
@@ -83,6 +83,30 @@ type Tab =
 function ControlPanel() {
   const { branding, announcement, socials, overrides, refresh, loading, error } = useSiteSettings();
   const [tab, setTab] = useState<Tab>("branding");
+  const [ownerOverrides, setOwnerOverrides] = useState<Record<string, OwnerModOverride>>({});
+  const [ownerOverridesLoading, setOwnerOverridesLoading] = useState(false);
+  const [ownerOverridesError, setOwnerOverridesError] = useState<string | null>(null);
+  const loadOwnerOverrides = useCallback(async () => {
+    setOwnerOverridesLoading(true);
+    setOwnerOverridesError(null);
+    try {
+      const { data, error } = await supabase.from("mod_overrides").select("*").order("slug");
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as OwnerModOverride[];
+      setOwnerOverrides(Object.fromEntries(rows.map((row) => [row.slug, row])));
+    } catch {
+      setOwnerOverridesError("Could not load private mod settings. Check owner access and try again.");
+    } finally {
+      setOwnerOverridesLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (tab === "mods") void loadOwnerOverrides();
+  }, [tab, loadOwnerOverrides]);
+  const handleModsSaved = () => {
+    void refresh(true);
+    void loadOwnerOverrides();
+  };
 
   const tabs: { id: Tab; label: string; icon: typeof Settings2 }[] = [
     { id: "appearance", label: "Website themes", icon: Eye },
@@ -176,7 +200,21 @@ function ControlPanel() {
             )}
             {tab === "socials" && <SocialsEditor initial={socials} onSaved={refresh} />}
             {tab === "featured" && <FeaturedEditor onSaved={refresh} />}
-            {tab === "mods" && <ModsEditor overrides={overrides} onSaved={refresh} />}
+            {tab === "mods" &&
+              (ownerOverridesLoading ? (
+                <p role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                  Loading private mod settings…
+                </p>
+              ) : ownerOverridesError ? (
+                <div role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">
+                  <p>{ownerOverridesError}</p>
+                  <button type="button" onClick={() => void loadOwnerOverrides()} className="mt-3 text-primary-ink underline">
+                    Try again
+                  </button>
+                </div>
+              ) : (
+                <ModsEditor overrides={ownerOverrides} onSaved={handleModsSaved} />
+              ))}
             {tab === "security" && (
               <>
                 <OwnerTimingEditor />
@@ -480,7 +518,7 @@ function ModsEditor({
   overrides,
   onSaved,
 }: {
-  overrides: Record<string, ModOverride>;
+  overrides: Record<string, OwnerModOverride>;
   onSaved: () => void;
 }) {
   const [openSlug, setOpenSlug] = useState<string | null>(null);
@@ -523,7 +561,7 @@ function ModRowEditor({
   onSaved,
 }: {
   slug: string;
-  existing?: ModOverride;
+  existing?: OwnerModOverride;
   onSaved: () => void;
 }) {
   const base = baseMods.find((m) => m.slug === slug)!;
