@@ -8,7 +8,7 @@ export async function publishWebsiteAppearance(
   expected: unknown,
   signal: AbortSignal = AbortSignal.timeout(10000),
 ) {
-  const value = config as unknown as Json;
+  const value = config as unknown as NonNullable<Json>;
   const query =
     expected === undefined
       ? supabase.from("site_settings").insert({ key: WEBSITE_APPEARANCE_KEY, value })
