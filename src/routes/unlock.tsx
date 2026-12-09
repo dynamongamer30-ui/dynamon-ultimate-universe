@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
+import { getDownloadDeviceId } from "@/lib/fingerprint";
 import { Cipher } from "@/lib/cipher";
 import { playError, playSoft, playUnlock } from "@/lib/sound";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
@@ -307,6 +308,16 @@ function StatusIcon({ status }: { status: StageStatus }) {
 function UnlockPage() {
   const reducedMotion = useReducedMotionPreference();
   const { v: buildVersion, slug: modSlug, t: handoffToken } = Route.useSearch();
+  // Read the original URL synchronously as a second source of truth. This
+  // protects the one-time credential if router search validation or an
+  // intermediary navigation drops a search field before the effect runs.
+  const originalUrl = typeof window !== "undefined" ? new URL(window.location.href) : null;
+  const urlToken =
+    originalUrl?.searchParams.get("t") ||
+    originalUrl?.searchParams.get("token") ||
+    originalUrl?.searchParams.get("pass") ||
+    undefined;
+  const capturedToken = handoffToken || urlToken;
   const [stages, setStages] = useState<Stage[]>(INITIAL_STAGES);
   const [done, setDone] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
@@ -317,8 +328,8 @@ function UnlockPage() {
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
-    // The router already captured the validated search values above.
-    // Remove the one-time credential from the visible URL and history entry.
+    // The token has been captured from router state and the original URL.
+    // Remove all credential aliases from the visible URL and history entry.
     try {
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
     } catch {
@@ -371,9 +382,54 @@ function UnlockPage() {
 
       // Keep the one-time pass in the URL so the handoff survives a new tab.
       const token = await runStage(1, async () => {
-        const value = handoffToken?.trim() || "";
-        if (!value || value.length > 2048) throw new Error("invalid_token");
-        return value;
+        const value = capturedToken?.trim() || "";
+        if (value && value.length <= 2048) return value;
+
+        // Recovery path for legacy/intermediary links that dropped the
+        // one-time query parameter. The server returns only this signed-in
+        // user's existing pending pass for this exact device, mod and build.
+        // It never searches by a client-supplied token and never stores the
+        // recovered credential in browser storage.
+        if (!request.slug) throw new Error("invalid_token");
+        const fingerprint = getDownloadDeviceId();
+        if (!fingerprint) {
+          throw new Error(
+            "Secure pass could not be recovered because site storage is blocked. Enable site storage and restart the download.",
+          );
+        }
+        const { data, error } = await supabase.rpc("create_secure_session", {
+          p_slug: request.slug,
+          p_fingerprint: fingerprint,
+          p_version: request.version,
+        });
+        if (error) throw new Error("Secure pass recovery failed. Please restart from the mod page.");
+        const recovered = data as {
+          ok?: boolean;
+          token?: string;
+          error?: string;
+          waitSeconds?: number;
+        } | null;
+        if (!recovered?.ok || !recovered.token || recovered.token.length > 2048) {
+          if (recovered?.error === "authentication_required") {
+            throw new Error("Your Google sign-in session is unavailable. Sign in again and restart the download.");
+          }
+          if (recovered?.error === "rate_limited") {
+            throw new Error("Secure pass recovery is temporarily rate limited. Please wait before trying again.");
+          }
+          throw new Error("No pending secure pass could be recovered. Restart the download from the mod page.");
+        }
+        // A reused pending pass may still be inside its minimum wait window.
+        // Wait only for the server-reported remainder, then redeem that same
+        // token once; the database remains authoritative for expiry/one-time use.
+        const remaining = Math.max(0, Math.min(1800, Math.ceil(recovered.waitSeconds || 0)));
+        if (remaining > 0) {
+          setStage(1, {
+            status: "running",
+            message: `Secure pass recovered. Waiting ${remaining} seconds before verification…`,
+          });
+          await sleep(remaining * 1000 + 750);
+        }
+        return recovered.token;
       });
 
       // This RPC happens only because the unlock URL was opened. The server
