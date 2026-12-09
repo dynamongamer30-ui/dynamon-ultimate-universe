@@ -19,7 +19,7 @@ const reconcileMigrationPath = new URL(
 );
 const reconcileMigrationSql = await readFile(reconcileMigrationPath, "utf8");
 const publicOverridesViewPath = new URL(
-  "../supabase/migrations/20261209061938_public_mod_overrides_safe_view.sql",
+  "../supabase/migrations/20261209061938_public_mod_overrides_safe_table.sql",
   import.meta.url,
 );
 const publicOverridesViewSql = await readFile(publicOverridesViewPath, "utf8");
@@ -28,6 +28,11 @@ const privateOverridesPath = new URL(
   import.meta.url,
 );
 const privateOverridesSql = await readFile(privateOverridesPath, "utf8");
+const publicOverridesTableMigrationPath = new URL(
+  "../supabase/migrations/20261209062559_replace_public_mod_overrides_view_with_table.sql",
+  import.meta.url,
+);
+const publicOverridesTableMigrationSql = await readFile(publicOverridesTableMigrationPath, "utf8");
 const db = new PGlite();
 const userA = "11111111-1111-4111-8111-111111111111";
 const userB = "22222222-2222-4222-8222-222222222222";
@@ -150,6 +155,7 @@ before(async () => {
   await db.exec(reconcileMigrationSql);
   await db.exec(publicOverridesViewSql);
   await db.exec(privateOverridesSql);
+  await db.exec(publicOverridesTableMigrationSql);
 });
 
 beforeEach(async () => {
