@@ -18,6 +18,7 @@ import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
 import { Cipher } from "@/lib/cipher";
 import { playError, playSoft, playUnlock } from "@/lib/sound";
+import { reportLovableError } from "@/lib/lovable-error-reporting";
 
 type UnlockSearch = { v?: string; slug?: string; t?: string };
 
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/unlock")({
       { title: "Opening the Vault — Dynamon Universe" },
       { name: "description", content: "Hold on while we unlock your download link." },
       { name: "robots", content: "noindex,nofollow" },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: UnlockPage,
@@ -315,6 +317,13 @@ function UnlockPage() {
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
+    // The router already captured the validated search values above.
+    // Remove the one-time credential from the visible URL and history entry.
+    try {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+    } catch {
+      // Never persist the token; same-origin replaceState normally succeeds.
+    }
     void run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -452,6 +461,16 @@ function UnlockPage() {
         return;
       }
       setFatalError(mapRedeemError(failureCode, retryAfter));
+      if (
+        !["too_fast", "rate_limited", "invalid_token", "not_found", "already_used", "expired", "version_mismatch", "account_mismatch", "invalid_version", "invalid_slug"].includes(failureCode)
+      ) {
+        const safeCode = failureCode === "unsafe_destination" ? "unsafe_destination" : "unexpected";
+        reportLovableError(
+          new Error("secure_unlock_failed"),
+          { stage: "redeem_or_validate_destination", errorCode: safeCode },
+          { mechanism: "manual", handled: true, severity: "warning" },
+        );
+      }
       if (
         [
           "not_found",
