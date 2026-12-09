@@ -658,6 +658,11 @@ function UnlockPage() {
                         {s.message}
                       </motion.p>
                     )}
+                    {s.status === "running" && s.message && (
+                      <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
+                        {s.message}
+                      </p>
+                    )}
                   </div>
                 </motion.li>
               );
