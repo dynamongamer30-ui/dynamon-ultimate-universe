@@ -9,6 +9,6 @@ CREATE POLICY mod_overrides_owner_select
   FOR SELECT
   TO authenticated
   USING ((SELECT public.dg_is_owner()));
-REVOKE ALL ON TABLE public.mod_overrides FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.mod_overrides FROM PUBLIC, anon;
 GRANT SELECT ON TABLE public.mod_overrides TO authenticated;
 NOTIFY pgrst, 'reload schema';
