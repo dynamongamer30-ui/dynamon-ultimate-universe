@@ -38,6 +38,11 @@ const privateTriggerMigrationPath = new URL(
   import.meta.url,
 );
 const privateTriggerMigrationSql = await readFile(privateTriggerMigrationPath, "utf8");
+const zeroWaitMigrationPath = new URL(
+  "../supabase/migrations/20261209120000_allow_zero_second_secure_download_wait.sql",
+  import.meta.url,
+);
+const zeroWaitMigrationSql = await readFile(zeroWaitMigrationPath, "utf8");
 const db = new PGlite();
 const userA = "11111111-1111-4111-8111-111111111111";
 const userB = "22222222-2222-4222-8222-222222222222";
@@ -170,6 +175,7 @@ before(async () => {
   );
   await db.exec(publicOverridesTableMigrationForPglite);
   await db.exec(privateTriggerMigrationSql);
+  await db.exec(zeroWaitMigrationSql);
 });
 
 beforeEach(async () => {
@@ -275,13 +281,29 @@ test("redeeming before the minimum wait returns too_fast and does not consume th
   assert.equal((await sessionRows())[0].used, "false");
 });
 
-test("the server enforces a 60-second floor even if an owner setting is lower", async () => {
+test("the server honors an owner-configured minimum below the former 60-second floor", async () => {
   await db.query(
     "UPDATE public.app_config SET data = '{\"timer\":1200,\"minTimer\":20}'::jsonb WHERE id = 'Security'",
   );
   const created = await createPass();
   assert.equal(created.ok, true);
-  assert.equal(created.waitSeconds, 60);
+  assert.equal(created.waitSeconds, 20);
+  const early = await redeem({ token: created.token, slug: "example-mod" });
+  assert.equal(early.error, "too_fast");
+  assert.equal(early.waitSeconds, 20);
+});
+
+test("a zero-second owner setting permits immediate one-time redemption", async () => {
+  await db.query(
+    "UPDATE public.app_config SET data = '{\"timer\":1200,\"minTimer\":0}'::jsonb WHERE id = 'Security'",
+  );
+  const created = await createPass();
+  assert.equal(created.ok, true);
+  assert.equal(created.waitSeconds, 0);
+  const result = await redeem({ token: created.token, slug: "example-mod" });
+  assert.equal(result.ok, true);
+  assert.equal(result.link, mockCiphertext);
+  assert.equal((await sessionRows())[0].used, "true");
 });
 
 test("a second mod pass for the same browser/version is blocked while the first is pending", async () => {
@@ -465,13 +487,11 @@ test("the follow gate requires and threads the create response's token through t
   assert.match(modPage, /retryAfter/);
   assert.match(modPage, /download-start limit/);
   assert.match(modPage, /if \(!res\.token\)/, "create response without a token is treated as an error");
-  // The ready state renders the actual first-party tokenized link with
-  // token, version, and slug (not the old no-token `/unlock?v=...&slug=...`).
-  assert.match(
-    modPage,
-    /href=\{`\/unlock\?v=\$\{encodeURIComponent\(version\)\}&slug=\$\{encodeURIComponent\(slug\)\}&t=\$\{encodeURIComponent\(unlockToken\)\}`\}/,
-  );
-  assert.match(modPage, /use the secure pass link below/);
+  // External steps must finish at the configured destination; do not expose
+  // a separate button that lets a user bypass the shortener chain.
+  assert.doesNotMatch(modPage, /I finished — open secure download/);
+  assert.doesNotMatch(modPage, /use the secure pass link below/);
+  assert.match(modPage, /Complete the page that opened/);
   assert.match(modPage, /ov\?\.has_download === true/);
   assert.doesNotMatch(modPage, /ov\?\.mega_enc|ov\?\.download_url/);
   assert.match(settingsHook, /from\("public_mod_overrides"\)/);
