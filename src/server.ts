@@ -26,6 +26,16 @@ function withSecurityHeaders(response: Response, request: Request): Response {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     if (!headers.has(name)) headers.set(name, value);
   }
+  const pathname = new URL(request.url).pathname;
+  if (pathname === "/unlock" || pathname.startsWith("/unlock/")) {
+    // Enforce a dedicated policy for the token-bearing page. It blocks
+    // third-party script execution even if a future shell change regresses.
+    headers.set("Referrer-Policy", "no-referrer");
+    headers.set(
+      "Content-Security-Policy",
+      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://dfxcpxzylyycrirtnkof.supabase.co wss://dfxcpxzylyycrirtnkof.supabase.co; frame-src 'none'; media-src 'self' blob:; worker-src 'self' blob:",
+    );
+  }
   const privatePath =
     /^\/(?:admin(?:[-/]|$)|auth(?:\/|$)|profile(?:\/|$)|favorites(?:\/|$)|achievements(?:\/|$)|notifications(?:\/|$)|rewards(?:\/|$)|claim(?:\/|$)|phoenix-pass(?:\/|$)|api\/phoenix(?:\/|$)|unlock(?:\/|$)|generator(?:\/|$))/.test(
       new URL(request.url).pathname,
