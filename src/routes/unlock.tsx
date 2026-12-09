@@ -54,10 +54,10 @@ type Stage = {
 };
 
 const INITIAL_STAGES: Stage[] = [
-  { id: 0, title: "Opening a private connection", Icon: Lock, status: "pending" },
-  { id: 1, title: "Checking your secure pass", Icon: KeyRound, status: "pending" },
-  { id: 2, title: "Resolving your server-side pass", Icon: ShieldCheck, status: "pending" },
-  { id: 3, title: "Unsealing your download", Icon: Unlock, status: "pending" },
+  { id: 0, title: "Getting things ready", Icon: Lock, status: "pending" },
+  { id: 1, title: "Checking your request", Icon: KeyRound, status: "pending" },
+  { id: 2, title: "Preparing your download", Icon: ShieldCheck, status: "pending" },
+  { id: 3, title: "Finishing up", Icon: Unlock, status: "pending" },
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -421,7 +421,7 @@ function UnlockPage() {
         // A reused pending pass may still be inside its minimum wait window.
         // Wait only for the server-reported remainder, then redeem that same
         // token once; the database remains authoritative for expiry/one-time use.
-        const remaining = Math.max(0, Math.min(1800, Math.ceil(recovered.waitSeconds || 0)));
+        const remaining = Math.max(0, Math.ceil(recovered.waitSeconds || 0));
         if (remaining > 0) {
           setStage(1, {
             status: "running",
@@ -599,10 +599,10 @@ function UnlockPage() {
             <ProgressRing pct={pct} />
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold tracking-tight sm:text-2xl">
-                Opening the vault
+                Getting your download ready
               </h1>
               <p className="mt-1 text-sm" style={{ color: "var(--muted-foreground)" }}>
-                A few quick checks, then your download is yours.
+                Please wait while we prepare your file.
               </p>
             </div>
           </div>
