@@ -59,7 +59,7 @@ function assertSafeHttpUrl(value: string, label: string) {
 }
 
 export const Route = createFileRoute("/admin-control")({
-  ssr: false
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Control Panel — Dynamon Universe" },
