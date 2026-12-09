@@ -93,11 +93,11 @@ before(async () => {
     GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
     CREATE FUNCTION auth.uid() RETURNS uuid
       LANGUAGE sql STABLE
-      AS $ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $;
+      AS 'SELECT NULLIF(pg_catalog.current_setting(''request.jwt.claim.sub'', true), '''')::uuid';
     GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
     CREATE FUNCTION public.dg_is_owner() RETURNS boolean
       LANGUAGE sql STABLE SECURITY DEFINER
-      AS $ SELECT auth.uid() = '11111111-1111-4111-8111-111111111111'::uuid $;
+      AS 'SELECT auth.uid() = ''11111111-1111-4111-8111-111111111111''::uuid';
 
     CREATE TABLE public.secure_sessions (
       id text PRIMARY KEY,
