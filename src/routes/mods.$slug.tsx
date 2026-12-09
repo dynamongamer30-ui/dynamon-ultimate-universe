@@ -166,7 +166,7 @@ function ModDetail() {
   // useSiteSettings (same seed+real math as the mods list / mod cards) so
   // the number here always matches the rest of the site.
   const blendedMod = allMods.find((m) => m.slug === mod.slug) || mod;
-  const hasDownload = !!(ov?.mega_enc || ov?.download_url);
+  const hasDownload = ov?.has_download === true;
   const followUrl = safeDecrypt(ov?.follow_enc);
 
   const handleGet = () => {
