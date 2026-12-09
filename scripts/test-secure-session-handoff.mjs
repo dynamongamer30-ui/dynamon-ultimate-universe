@@ -416,11 +416,13 @@ test("version-only create still refuses ambiguous matching pending passes instea
 });
 
 test("the follow gate requires and threads the create response's token through the first-party unlock URL", async () => {
-  const [modPage, unlockPage, rootPage, serverPage] = await Promise.all([
+  const [modPage, unlockPage, rootPage, serverPage, adminPage, settingsHook] = await Promise.all([
     readFile(new URL("../src/routes/mods.$slug.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/routes/unlock.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/routes/__root.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/server.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/routes/admin-control.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/hooks/useSiteSettings.tsx", import.meta.url), "utf8"),
   ]);
   assert.doesNotMatch(modPage, /sessionStorage\.setItem\(["']dg_token/);
   assert.match(modPage, /p_version:\s*version/);
@@ -434,6 +436,16 @@ test("the follow gate requires and threads the create response's token through t
     /href=\{`\/unlock\?v=\$\{encodeURIComponent\(version\)\}&slug=\$\{encodeURIComponent\(slug\)\}&t=\$\{encodeURIComponent\(unlockToken\)\}`\}/,
   );
   assert.match(modPage, /use the secure pass link below/);
+  assert.match(modPage, /ov\?\.has_download === true/);
+  assert.doesNotMatch(modPage, /ov\?\.mega_enc|ov\?\.download_url/);
+  assert.match(settingsHook, /from\("public_mod_overrides"\)/);
+  assert.doesNotMatch(settingsHook, /from\("mod_overrides"\)/);
+  assert.match(adminPage, /function assertSafeHttpUrl/);
+  assert.match(adminPage, /new URL\(trimmed\)/);
+  assert.match(adminPage, /parsed\.username \|\| parsed\.password/);
+  assert.match(adminPage, /assertSafeHttpUrl\(v\.download_url/);
+  assert.match(adminPage, /assertSafeHttpUrl\(v\.mega/);
+  assert.match(adminPage, /assertSafeHttpUrl\(v\.follow/);
 
   assert.match(unlockPage, /t:\s*typeof s\.t === "string" \? s\.t : undefined/);
   assert.match(unlockPage, /p_token:\s*token/);
