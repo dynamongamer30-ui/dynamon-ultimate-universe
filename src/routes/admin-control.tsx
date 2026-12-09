@@ -95,7 +95,7 @@ type Tab =
   | "rewards";
 
 function ControlPanel() {
-  const { branding, announcement, socials, overrides, refresh, loading, error } = useSiteSettings();
+  const { branding, announcement, socials, refresh, loading, error } = useSiteSettings();
   const [tab, setTab] = useState<Tab>("branding");
   const [ownerOverrides, setOwnerOverrides] = useState<Record<string, OwnerModOverride>>({});
   const [ownerOverridesLoading, setOwnerOverridesLoading] = useState(false);
