@@ -122,7 +122,7 @@ export function OwnerTimingEditor() {
           Maximum time (seconds)
           <input
             type="number"
-            min={61}
+            min={1}
             max={86400}
             step={1}
             className={input}
