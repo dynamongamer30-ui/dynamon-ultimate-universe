@@ -170,7 +170,11 @@ beforeEach(async () => {
   await setUser(userA);
 });
 
-test("public mod overrides view exposes availability but not raw download destinations", async () => {
+test("public mod overrides table exposes availability but not raw download destinations", async () => {
+  const { rows: relation } = await db.query(
+    "SELECT relkind FROM pg_catalog.pg_class WHERE oid = 'public.public_mod_overrides'::regclass",
+  );
+  assert.equal(relation[0].relkind, "r");
   const { rows: columns } = await db.query(
     "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'public_mod_overrides'",
   );
@@ -184,7 +188,19 @@ test("public mod overrides view exposes availability but not raw download destin
   assert.equal(rows[0].follow_enc, null);
 });
 
-test("anonymous users see only the safe view; raw download fields are owner-only", async () => {
+test("public metadata stays synchronized without exposing download ciphertext", async () => {
+  await db.query("UPDATE public.mod_overrides SET mega_enc = NULL, download_url = NULL WHERE slug = 'example-mod'");
+  const { rows: unavailable } = await db.query("SELECT has_download FROM public.public_mod_overrides WHERE slug = 'example-mod'");
+  assert.equal(unavailable[0].has_download, false);
+  await db.query("UPDATE public.mod_overrides SET mega_enc = $1 WHERE slug = 'example-mod'", [mockCiphertext]);
+  const { rows: available } = await db.query("SELECT has_download FROM public.public_mod_overrides WHERE slug = 'example-mod'");
+  assert.equal(available[0].has_download, true);
+  const { rows: acl } = await db.query("SELECT has_function_privilege('anon', 'public.sync_public_mod_overrides()', 'EXECUTE') AS anon_exec, has_function_privilege('authenticated', 'public.sync_public_mod_overrides()', 'EXECUTE') AS authenticated_exec");
+  assert.equal(acl[0].anon_exec, false);
+  assert.equal(acl[0].authenticated_exec, false);
+});
+
+test("anonymous users see only the safe table; raw download fields are owner-only", async () => {
   await setUser(userB);
   await db.exec("SET ROLE anon");
   const { rows: publicRows } = await db.query(
