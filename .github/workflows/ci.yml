@@ -52,5 +52,8 @@ jobs:
       - name: Type-check
         run: pnpm check
 
+      - name: Secure handoff contract tests
+        run: pnpm test:handoff
+
       - name: Build Cloudflare Worker application
         run: pnpm build
