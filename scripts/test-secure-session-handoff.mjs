@@ -85,9 +85,14 @@ before(async () => {
     CREATE ROLE authenticated;
     CREATE ROLE service_role;
     CREATE SCHEMA auth;
+    GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
     CREATE FUNCTION auth.uid() RETURNS uuid
       LANGUAGE sql STABLE
-      AS $$ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      AS $ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $;
+    GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
+    CREATE FUNCTION public.dg_is_owner() RETURNS boolean
+      LANGUAGE sql STABLE SECURITY DEFINER
+      AS $ SELECT auth.uid() = '11111111-1111-4111-8111-111111111111'::uuid $;
 
     CREATE TABLE public.secure_sessions (
       id text PRIMARY KEY,
@@ -101,10 +106,31 @@ before(async () => {
     );
     CREATE TABLE public.mod_overrides (
       slug text PRIMARY KEY,
+      hidden boolean NOT NULL DEFAULT false,
+      featured boolean NOT NULL DEFAULT false,
+      name text,
+      tagline text,
+      description text,
       version text,
-      mega_enc text,
+      size text,
+      updated_date text,
+      youtube_id text,
+      features jsonb,
+      changelog jsonb,
+      downloads_boost integer NOT NULL DEFAULT 0,
+      likes_boost integer NOT NULL DEFAULT 0,
+      rating numeric,
       download_url text,
-      real_downloads integer NOT NULL DEFAULT 0
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      rating_count integer,
+      downloads_absolute integer,
+      likes_absolute integer,
+      follow_enc text,
+      mega_enc text,
+      real_downloads integer NOT NULL DEFAULT 0,
+      seed_rating_points numeric,
+      seed_rating_count integer,
+      seed_review_likes integer
     );
     CREATE FUNCTION public.redeem_secure_session(text, text, text DEFAULT NULL)
       RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"ok":false,"error":"mock_only"}'::jsonb $$;
@@ -122,6 +148,8 @@ before(async () => {
   await db.exec(migrationSql);
   await db.exec(rateLimitMigrationSql);
   await db.exec(reconcileMigrationSql);
+  await db.exec(publicOverridesViewSql);
+  await db.exec(privateOverridesSql);
 });
 
 beforeEach(async () => {
