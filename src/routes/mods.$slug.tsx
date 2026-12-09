@@ -587,10 +587,8 @@ function FollowGate({
   );
   const [waiting, setWaiting] = useState(false);
   const [errMsg, setErrMsg] = useState("");
-  // The unlock URL is keyed by this session's own token (not the browser's
-  // fingerprint): opening the link in a different tab/browser/incognito
-  // window — which earn-link/shortener redirects commonly do — no longer
-  // breaks the handoff, since the token is self-contained in the URL.
+  // The first-party unlock link below carries this token explicitly. Do not
+  // rely on an external follow service to preserve the token in its redirect.
   const [unlockToken, setUnlockToken] = useState<string | null>(null);
   const started = useRef(false);
   const dialogRef = useDialogFocus(true, onClose);
@@ -738,17 +736,18 @@ function FollowGate({
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground text-pretty">
               {followUrl
-                ? "Your secure pass is waiting on the server. Finish every required step in the external unlock flow, then use the version URL it gives you at the end. This page does not expose that URL or automatically open Mega."
+                ? "Finish the external step in the tab that opened, then return here and use the secure pass link below."
                 : "Your secure pass is waiting on the server. When you are ready, open the version page below. This page will not send you to Mega automatically."}
             </p>
-            {!followUrl && unlockToken && (
+            {unlockToken && (
               <a
                 href={`/unlock?v=${encodeURIComponent(version)}&slug=${encodeURIComponent(slug)}&t=${encodeURIComponent(unlockToken)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary/40"
               >
-                <ExternalLink className="h-4 w-4" /> Open version page
+                <ExternalLink className="h-4 w-4" />
+                {followUrl ? "I finished — open secure download" : "Open version page"}
               </a>
             )}
           </div>

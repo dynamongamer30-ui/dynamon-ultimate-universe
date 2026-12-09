@@ -328,7 +328,13 @@ function UnlockPage() {
       return r;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setStage(id, { status: "error", message: msg });
+      setStage(id, {
+        status: "error",
+        message:
+          msg === "invalid_token"
+            ? "Secure pass missing. Return to the mod page and open its secure download link."
+            : msg,
+      });
       playError();
       throw e;
     }
