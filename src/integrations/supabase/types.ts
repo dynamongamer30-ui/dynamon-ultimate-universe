@@ -1495,6 +1495,88 @@ export type Database = {
         }
         Relationships: []
       }
+      public_mod_overrides: {
+        Row: {
+          changelog: Json | null
+          description: string | null
+          downloads_absolute: number | null
+          downloads_boost: number
+          featured: boolean
+          features: Json | null
+          follow_enc: string | null
+          has_download: boolean
+          hidden: boolean
+          likes_absolute: number | null
+          likes_boost: number
+          name: string | null
+          rating: number | null
+          rating_count: number | null
+          real_downloads: number
+          seed_rating_count: number | null
+          seed_rating_points: number | null
+          seed_review_likes: number | null
+          size: string | null
+          slug: string
+          tagline: string | null
+          updated_date: string | null
+          version: string | null
+          youtube_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          changelog?: Json | null
+          description?: string | null
+          downloads_absolute?: number | null
+          downloads_boost?: number
+          featured?: boolean
+          features?: Json | null
+          follow_enc?: string | null
+          has_download?: boolean
+          hidden?: boolean
+          likes_absolute?: number | null
+          likes_boost?: number
+          name?: string | null
+          rating?: number | null
+          rating_count?: number | null
+          real_downloads?: number
+          seed_rating_count?: number | null
+          seed_rating_points?: number | null
+          seed_review_likes?: number | null
+          size?: string | null
+          slug: string
+          tagline?: string | null
+          updated_date?: string | null
+          version?: string | null
+          youtube_id?: string | null
+        }
+        Update: {
+          changelog?: Json | null
+          description?: string | null
+          downloads_absolute?: number | null
+          downloads_boost?: number
+          featured?: boolean
+          features?: Json | null
+          follow_enc?: string | null
+          has_download?: boolean
+          hidden?: boolean
+          likes_absolute?: number | null
+          likes_boost?: number
+          name?: string | null
+          rating?: number | null
+          rating_count?: number | null
+          real_downloads?: number
+          seed_rating_count?: number | null
+          seed_rating_points?: number | null
+          seed_review_likes?: number | null
+          size?: string | null
+          slug?: string
+          tagline?: string | null
+          updated_date?: string | null
+          version?: string | null
+          youtube_id?: string | null
+        }
+        Relationships: []
+      }
       rate_limits: {
         Row: {
           data: NonNullable<Json>
@@ -2297,88 +2379,6 @@ export type Database = {
       }
     }
     Views: {
-      public_mod_overrides: {
-        Row: {
-          changelog: Json | null
-          description: string | null
-          downloads_absolute: number | null
-          downloads_boost: number | null
-          featured: boolean | null
-          features: Json | null
-          follow_enc: string | null
-          has_download: boolean | null
-          hidden: boolean | null
-          likes_absolute: number | null
-          likes_boost: number | null
-          name: string | null
-          rating: number | null
-          rating_count: number | null
-          real_downloads: number | null
-          seed_rating_count: number | null
-          seed_rating_points: number | null
-          seed_review_likes: number | null
-          size: string | null
-          slug: string | null
-          tagline: string | null
-          updated_date: string | null
-          version: string | null
-          youtube_id: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          changelog?: Json | null
-          description?: string | null
-          downloads_absolute?: number | null
-          downloads_boost?: number | null
-          featured?: boolean | null
-          features?: Json | null
-          follow_enc?: string | null
-          has_download?: never
-          hidden?: boolean | null
-          likes_absolute?: number | null
-          likes_boost?: number | null
-          name?: string | null
-          rating?: number | null
-          rating_count?: number | null
-          real_downloads?: number | null
-          seed_rating_count?: number | null
-          seed_rating_points?: number | null
-          seed_review_likes?: number | null
-          size?: string | null
-          slug?: string | null
-          tagline?: string | null
-          updated_date?: string | null
-          version?: string | null
-          youtube_id?: string | null
-        }
-        Update: {
-          changelog?: Json | null
-          description?: string | null
-          downloads_absolute?: number | null
-          downloads_boost?: number | null
-          featured?: boolean | null
-          features?: Json | null
-          follow_enc?: string | null
-          has_download?: never
-          hidden?: boolean | null
-          likes_absolute?: number | null
-          likes_boost?: number | null
-          name?: string | null
-          rating?: number | null
-          rating_count?: number | null
-          real_downloads?: number | null
-          seed_rating_count?: number | null
-          seed_rating_points?: number | null
-          seed_review_likes?: number | null
-          size?: string | null
-          slug?: string | null
-          tagline?: string | null
-          updated_date?: string | null
-          version?: string | null
-          youtube_id?: string | null
-        }
-        Relationships: []
-      }
       public_profiles: {
         Row: {
           avatar_url: string | null
