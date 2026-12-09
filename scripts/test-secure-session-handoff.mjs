@@ -33,6 +33,11 @@ const publicOverridesTableMigrationPath = new URL(
   import.meta.url,
 );
 const publicOverridesTableMigrationSql = await readFile(publicOverridesTableMigrationPath, "utf8");
+const privateTriggerMigrationPath = new URL(
+  "../supabase/migrations/20261209063052_move_mod_override_sync_to_private_schema.sql",
+  import.meta.url,
+);
+const privateTriggerMigrationSql = await readFile(privateTriggerMigrationPath, "utf8");
 const db = new PGlite();
 const userA = "11111111-1111-4111-8111-111111111111";
 const userB = "22222222-2222-4222-8222-222222222222";
@@ -164,6 +169,7 @@ before(async () => {
     "",
   );
   await db.exec(publicOverridesTableMigrationForPglite);
+  await db.exec(privateTriggerMigrationSql);
 });
 
 beforeEach(async () => {
@@ -203,7 +209,7 @@ test("public metadata stays synchronized without exposing download ciphertext", 
   await db.query("UPDATE public.mod_overrides SET mega_enc = $1 WHERE slug = 'example-mod'", [mockCiphertext]);
   const { rows: available } = await db.query("SELECT has_download FROM public.public_mod_overrides WHERE slug = 'example-mod'");
   assert.equal(available[0].has_download, true);
-  const { rows: acl } = await db.query("SELECT has_function_privilege('anon', 'public.sync_public_mod_overrides()', 'EXECUTE') AS anon_exec, has_function_privilege('authenticated', 'public.sync_public_mod_overrides()', 'EXECUTE') AS authenticated_exec");
+  const { rows: acl } = await db.query("SELECT has_function_privilege('anon', 'secure_internal.sync_public_mod_overrides()', 'EXECUTE') AS anon_exec, has_function_privilege('authenticated', 'secure_internal.sync_public_mod_overrides()', 'EXECUTE') AS authenticated_exec");
   assert.equal(acl[0].anon_exec, false);
   assert.equal(acl[0].authenticated_exec, false);
 });
