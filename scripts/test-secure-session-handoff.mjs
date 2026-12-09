@@ -332,9 +332,11 @@ test("version-only create still refuses ambiguous matching pending passes instea
 });
 
 test("the follow gate requires and threads the create response's token through the first-party unlock URL", async () => {
-  const [modPage, unlockPage] = await Promise.all([
+  const [modPage, unlockPage, rootPage, serverPage] = await Promise.all([
     readFile(new URL("../src/routes/mods.$slug.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/routes/unlock.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/routes/__root.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/server.ts", import.meta.url), "utf8"),
   ]);
   assert.doesNotMatch(modPage, /sessionStorage\.setItem\(["']dg_token/);
   assert.match(modPage, /p_version:\s*version/);
