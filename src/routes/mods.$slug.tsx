@@ -40,6 +40,7 @@ import { playClick } from "@/lib/sound";
 import { toast } from "sonner";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { formatReleaseDate } from "@/lib/releaseDate";
+import { reportLovableError } from "@/lib/lovable-error-reporting";
 
 export const Route = createFileRoute("/mods/$slug")({
   loader: ({ params }) => {
@@ -641,6 +642,11 @@ function FollowGate({
       setWaiting(false);
       setStep("ready");
     } catch (e) {
+      reportLovableError(
+        new Error("secure_handoff_create_failed"),
+        { stage: "create_secure_session", errorCode: "create_failed" },
+        { mechanism: "manual", handled: true, severity: "warning" },
+      );
       setWaiting(false);
       setErrMsg(e instanceof Error ? e.message : "Something went wrong.");
       setStep("error");
@@ -720,14 +726,14 @@ function FollowGate({
             </button>
           </div>
         ) : step === "verifying" ? (
-          <div className="text-center py-4">
+          <div className="text-center py-4" role="status" aria-live="polite" aria-atomic="true">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary-ink" />
             <p className="mt-4 text-sm text-muted-foreground">
               Preparing your secure download handoff…
             </p>
           </div>
         ) : step === "ready" ? (
-          <div className="text-center">
+          <div className="text-center" role="status" aria-live="polite" aria-atomic="true">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
               <ShieldCheck className="h-6 w-6" />
             </div>
@@ -756,7 +762,7 @@ function FollowGate({
             <h3 className="mt-1 font-display text-xl font-extrabold uppercase tracking-tight text-balance text-destructive">
               Couldn&apos;t start download
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground text-pretty">
+            <p role="alert" className="mt-2 text-sm leading-relaxed text-muted-foreground text-pretty">
               {errMsg}
             </p>
             <button
