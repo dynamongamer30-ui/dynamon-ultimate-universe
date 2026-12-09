@@ -93,6 +93,8 @@ function mapRedeemError(code?: string, retryAfter = 0): string {
       return "This download link isn't valid. Please start again from the mod page.";
     case "invalid_fingerprint":
       return "We couldn't recognise your device. Please start the download again.";
+    case "unsafe_destination":
+      return "This mod's download link is misconfigured. Please contact support instead of retrying.";
     default:
       return "Something went wrong. Please start the download again.";
   }
@@ -405,7 +407,24 @@ function UnlockPage() {
           }
         }
         if (!out) throw new Error("No download link available.");
-        return out;
+        // Only ever hand the browser an http(s) URL with no embedded
+        // credentials — the configured value comes from the owner's admin
+        // panel, but a malformed or unsafe scheme (javascript:, data:, etc.)
+        // must never reach an anchor href or a navigation.
+        let parsed: URL;
+        try {
+          parsed = new URL(out);
+        } catch {
+          throw new Error("unsafe_destination");
+        }
+        if (
+          !["http:", "https:"].includes(parsed.protocol) ||
+          parsed.username ||
+          parsed.password
+        ) {
+          throw new Error("unsafe_destination");
+        }
+        return parsed.toString();
       });
 
       setDownloadUrl(url);
