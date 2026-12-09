@@ -107,3 +107,30 @@ test("recovers a missing token from the same signed-in browser's pending server 
   expect(redeemedToken).toBe("recovered-pending-token");
   expect(new URL(page.url()).searchParams.has("t")).toBe(false);
 });
+
+test("accepts legacy token query aliases without minting a second pass", async ({ page }) => {
+  let createCalls = 0;
+  let redeemedToken: string | undefined;
+  await page.route("**/rest/v1/rpc/create_secure_session", async (route) => {
+    createCalls += 1;
+    await route.fulfill({ status: 500, body: "unexpected pass creation" });
+  });
+  await page.route("**/rest/v1/rpc/redeem_secure_handoff", async (route) => {
+    const body = route.request().postDataJSON() as { p_token?: string };
+    redeemedToken = body.p_token;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, link: "https://example.com/legacy.apk", encrypted: false }),
+    });
+  });
+  await page.route("https://example.com/legacy.apk", (route) =>
+    route.fulfill({ status: 200, contentType: "text/plain", body: "legacy download" }),
+  );
+
+  await page.goto("/unlock?v=1.13.64&slug=example-mod&token=legacy-token-value");
+  await expect(page.getByText("Unsealed — your download is ready")).toBeVisible();
+  expect(redeemedToken).toBe("legacy-token-value");
+  expect(createCalls).toBe(0);
+  expect(new URL(page.url()).searchParams.has("token")).toBe(false);
+});
