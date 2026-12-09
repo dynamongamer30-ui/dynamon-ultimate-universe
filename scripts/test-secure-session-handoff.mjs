@@ -24,7 +24,7 @@ const publicOverridesViewPath = new URL(
 );
 const publicOverridesViewSql = await readFile(publicOverridesViewPath, "utf8");
 const privateOverridesPath = new URL(
-  "../supabase/migrations/20261209062000_restrict_mod_overrides_direct_reads.sql",
+  "../supabase/migrations/20261209062258_restrict_mod_overrides_direct_reads.sql",
   import.meta.url,
 );
 const privateOverridesSql = await readFile(privateOverridesPath, "utf8");
