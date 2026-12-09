@@ -31,7 +31,9 @@ CREATE POLICY public_read_public_mod_overrides
 REVOKE ALL ON TABLE public.public_mod_overrides FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.public_mod_overrides TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.sync_public_mod_overrides()
+CREATE SCHEMA IF NOT EXISTS secure_internal AUTHORIZATION postgres;
+REVOKE ALL ON SCHEMA secure_internal FROM PUBLIC, anon, authenticated, service_role;
+CREATE OR REPLACE FUNCTION secure_internal.sync_public_mod_overrides()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -86,11 +88,11 @@ BEGIN
   RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.sync_public_mod_overrides() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION secure_internal.sync_public_mod_overrides() FROM PUBLIC, anon, authenticated, service_role;
 DROP TRIGGER IF EXISTS mod_overrides_sync_public ON public.mod_overrides;
 CREATE TRIGGER mod_overrides_sync_public
   AFTER INSERT OR UPDATE OR DELETE ON public.mod_overrides
-  FOR EACH ROW EXECUTE FUNCTION public.sync_public_mod_overrides();
+  FOR EACH ROW EXECUTE FUNCTION secure_internal.sync_public_mod_overrides();
 
 INSERT INTO public.public_mod_overrides (
   slug, hidden, featured, name, tagline, description, version, size,
