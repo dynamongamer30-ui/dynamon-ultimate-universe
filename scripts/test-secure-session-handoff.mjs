@@ -103,7 +103,9 @@ before(async () => {
     INSERT INTO public.mod_overrides(slug, version, mega_enc, real_downloads)
       VALUES ('example-mod', '1.13.64', 'MOCK-CIPHERTEXT-NOT-A-REAL-DOWNLOAD-LINK', 0);
     INSERT INTO public.mod_overrides(slug, version, mega_enc, real_downloads)
-      VALUES ('other-mod', '1.13.64', 'MOCK-OTHER-CIPHERTEXT', 0);
+      VALUES
+        ('other-mod', '1.13.64', 'MOCK-OTHER-CIPHERTEXT', 0),
+        ('third-mod', '1.13.64', 'MOCK-THIRD-CIPHERTEXT', 0);
     INSERT INTO public.mod_overrides(slug, version, download_url, real_downloads)
       VALUES ('plain-url-mod', '1.13.64', 'https://example.com/plain-build.apk', 0);
   `);
@@ -323,7 +325,7 @@ test("version-only create still refuses ambiguous matching pending passes instea
     FROM public.secure_sessions
     WHERE data->>'modVersion' = 'example-mod'
   `);
-  const result = await createPass("other-mod");
+  const result = await createPass("third-mod");
   assert.equal(result.error, "ambiguous_session");
   assert.equal(
     (await sessionRows()).every((row) => row.used === "false"),
@@ -349,7 +351,7 @@ test("the follow gate requires and threads the create response's token through t
     modPage,
     /href=\{`\/unlock\?v=\$\{encodeURIComponent\(version\)\}&slug=\$\{encodeURIComponent\(slug\)\}&t=\$\{encodeURIComponent\(unlockToken\)\}`\}/,
   );
-  assert.match(modPage, /use the version URL it gives you at the end/);
+  assert.match(modPage, /use the secure pass link below/);
 
   assert.match(unlockPage, /t:\s*typeof s\.t === "string" \? s\.t : undefined/);
   assert.match(unlockPage, /p_token:\s*token/);
@@ -372,7 +374,7 @@ test("the unlock page rejects an unsafe redeemed destination before it reaches a
   const unlockPage = await readFile(new URL("../src/routes/unlock.tsx", import.meta.url), "utf8");
   assert.match(unlockPage, /new URL\(out\)/);
   assert.match(unlockPage, /\["http:", "https:"\]\.includes\(parsed\.protocol\)/);
-  assert.match(unlockPage, /parsed\.username \|\| parsed\.password/);
+  assert.match(unlockPage, /parsed\.username\s*\|\|\s*parsed\.password/);
   assert.match(unlockPage, /unsafe_destination/);
   assert.match(unlockPage, /secure_unlock_failed/);
 });
