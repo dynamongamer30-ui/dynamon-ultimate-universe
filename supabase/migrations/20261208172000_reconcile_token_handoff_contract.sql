@@ -302,5 +302,8 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.redeem_secure_handoff_internal(text, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.redeem_secure_handoff_internal(text, text, text)
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.redeem_secure_handoff(text, text, text)
+  FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.redeem_secure_handoff(text, text, text) TO authenticated;
