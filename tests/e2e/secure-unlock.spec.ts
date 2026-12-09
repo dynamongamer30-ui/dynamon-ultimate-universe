@@ -61,3 +61,49 @@ test("rejects a non-HTTP(S) destination before creating a download link", async 
   await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.has("t")).toBe(false);
 });
+
+test("recovers a missing token from the same signed-in browser's pending server pass", async ({ page }) => {
+  let recoveredFingerprint: string | undefined;
+  let redeemedToken: string | undefined;
+
+  await page.route("**/rest/v1/rpc/create_secure_session", async (route) => {
+    const body = route.request().postDataJSON() as {
+      p_slug?: string;
+      p_version?: string;
+      p_fingerprint?: string;
+    };
+    recoveredFingerprint = body.p_fingerprint;
+    expect(body.p_slug).toBe("example-mod");
+    expect(body.p_version).toBe("1.13.64");
+    expect(body.p_fingerprint).toMatch(/^[0-9a-f-]{36}$/i);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, token: "recovered-pending-token", waitSeconds: 0 }),
+    });
+  });
+
+  await page.route("**/rest/v1/rpc/redeem_secure_handoff", async (route) => {
+    const body = route.request().postDataJSON() as { p_token?: string; p_version?: string };
+    redeemedToken = body.p_token;
+    expect(body.p_version).toBe("1.13.64");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        link: "https://example.com/recovered.apk",
+        encrypted: false,
+      }),
+    });
+  });
+  await page.route("https://example.com/recovered.apk", (route) =>
+    route.fulfill({ status: 200, contentType: "text/plain", body: "recovered download" }),
+  );
+
+  await page.goto("/unlock?v=1.13.64&slug=example-mod");
+  await expect(page.getByText("Unsealed — your download is ready")).toBeVisible();
+  expect(recoveredFingerprint).toBeTruthy();
+  expect(redeemedToken).toBe("recovered-pending-token");
+  expect(new URL(page.url()).searchParams.has("t")).toBe(false);
+});
