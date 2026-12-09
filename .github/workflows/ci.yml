@@ -15,7 +15,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       # Build-only placeholders. These are not production credentials and do
       # not grant database or Worker access.
@@ -57,3 +57,9 @@ jobs:
 
       - name: Build Cloudflare Worker application
         run: pnpm build
+
+      - name: Install Chromium for browser tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Secure unlock browser end-to-end tests
+        run: pnpm test:e2e
