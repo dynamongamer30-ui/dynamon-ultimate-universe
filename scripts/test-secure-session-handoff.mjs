@@ -155,7 +155,15 @@ before(async () => {
   await db.exec(reconcileMigrationSql);
   await db.exec(publicOverridesViewSql);
   await db.exec(privateOverridesSql);
-  await db.exec(publicOverridesTableMigrationSql);
+  // PGlite does not implement PostgreSQL DO blocks. The clean test schema
+  // already has the safe table from the base migration, so execute the
+  // compatibility migration body without its production-only conditional
+  // DROP VIEW block.
+  const publicOverridesTableMigrationForPglite = publicOverridesTableMigrationSql.replace(
+    /^DO \\$\\$[\\s\\S]*?\\$\\$;\\s*/,
+    "",
+  );
+  await db.exec(publicOverridesTableMigrationForPglite);
 });
 
 beforeEach(async () => {
