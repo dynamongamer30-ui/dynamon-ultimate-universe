@@ -394,7 +394,13 @@ test("only authenticated users can create or redeem; direct token redemption of 
       pg_catalog.has_function_privilege('authenticated', 'public.redeem_secure_session(text,text,text)', 'EXECUTE') AS can_redeem_token,
       pg_catalog.has_function_privilege('authenticated', 'public.create_secure_session_internal(text,text,text)', 'EXECUTE') AS can_call_internal_create,
       pg_catalog.has_function_privilege('authenticated', 'public.redeem_secure_handoff_internal(text,text,text)', 'EXECUTE') AS can_call_internal_handoff,
-      pg_catalog.has_function_privilege('authenticated', 'public.consume_secure_handoff_rate_limit(text)', 'EXECUTE') AS can_call_limiter
+      pg_catalog.has_function_privilege('authenticated', 'public.consume_secure_handoff_rate_limit(text)', 'EXECUTE') AS can_call_limiter,
+      pg_catalog.has_function_privilege('anon', 'public.redeem_secure_handoff_internal(text,text,text)', 'EXECUTE') AS anon_can_call_internal_handoff,
+      pg_catalog.has_function_privilege('service_role', 'public.redeem_secure_handoff(text,text,text)', 'EXECUTE') AS service_can_handoff,
+      pg_catalog.has_function_privilege('service_role', 'public.redeem_secure_handoff_internal(text,text,text)', 'EXECUTE') AS service_can_call_internal_handoff,
+      pg_catalog.has_table_privilege('anon', 'public.secure_handoff_rate_limits', 'SELECT') AS anon_can_read_rate_limits,
+      pg_catalog.has_table_privilege('authenticated', 'public.secure_handoff_rate_limits', 'SELECT') AS authenticated_can_read_rate_limits,
+      pg_catalog.has_table_privilege('service_role', 'public.secure_handoff_rate_limits', 'SELECT') AS service_can_read_rate_limits
   `);
   assert.deepEqual(rows[0], {
     can_create: true,
@@ -405,6 +411,12 @@ test("only authenticated users can create or redeem; direct token redemption of 
     can_call_internal_create: false,
     can_call_internal_handoff: false,
     can_call_limiter: false,
+    anon_can_call_internal_handoff: false,
+    service_can_handoff: false,
+    service_can_call_internal_handoff: false,
+    anon_can_read_rate_limits: false,
+    authenticated_can_read_rate_limits: false,
+    service_can_read_rate_limits: false,
   });
 });
 
