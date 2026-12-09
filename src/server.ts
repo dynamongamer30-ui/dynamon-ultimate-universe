@@ -33,7 +33,7 @@ function withSecurityHeaders(response: Response, request: Request): Response {
     headers.set("Referrer-Policy", "no-referrer");
     headers.set(
       "Content-Security-Policy",
-      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://dfxcpxzylyycrirtnkof.supabase.co wss://dfxcpxzylyycrirtnkof.supabase.co; frame-src 'none'; media-src 'self' blob:; worker-src 'self' blob:",
+      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://dfxcpxzylyycrirtnkof.supabase.co wss://dfxcpxzylyycrirtnkof.supabase.co; frame-src 'none'; media-src 'self' blob:; worker-src 'self' blob:",
     );
   }
   const privatePath =
