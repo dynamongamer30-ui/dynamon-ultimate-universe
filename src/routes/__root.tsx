@@ -153,18 +153,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     scripts: [
-      // Adsterra Social Bar (site-wide)
-      {
-        src: "https://bellnewyork.org/14/adf5b1ee6b832f9be47b5e77eb5bad0d",
-        async: true,
-        "data-cfasync": "false",
-      },
-      // Adsterra Popunder (site-wide)
-      {
-        src: "https://accountut.com/1/0fe92fbb2314bcf356364608867b7da9",
-        async: true,
-        "data-cfasync": "false",
-      },
       {
         children: `window.addEventListener("beforeinstallprompt",function(event){event.preventDefault()});`,
       },
@@ -219,6 +207,23 @@ function PageTransition({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => {
+    // Keep third-party advertising code out of the credential-bearing unlock page.
+    if (pathname === "/unlock" || pathname.startsWith("/unlock/")) return;
+    const sources = [
+      "https://bellnewyork.org/14/adf5b1ee6b832f9be47b5e77eb5bad0d",
+      "https://accountut.com/1/0fe92fbb2314bcf356364608867b7da9",
+    ];
+    const scripts = sources.map((src) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = true;
+      script.setAttribute("data-cfasync", "false");
+      document.head.appendChild(script);
+      return script;
+    });
+    return () => scripts.forEach((script) => script.remove());
+  }, [pathname]);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
