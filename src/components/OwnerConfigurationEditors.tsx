@@ -12,8 +12,8 @@ type Timing = typeof timingDefaults;
 const validTiming = (value: Timing) =>
   Number.isSafeInteger(value.timer) &&
   Number.isSafeInteger(value.minTimer) &&
-  value.minTimer >= 60 &&
-  value.minTimer <= 1800 &&
+  value.minTimer >= 0 &&
+  value.minTimer < 86400 &&
   value.timer <= 86400 &&
   value.timer > value.minTimer;
 const validAccount = (value: typeof accountDefaults) => typeof value.enabled === "boolean";
@@ -75,8 +75,7 @@ export function OwnerTimingEditor() {
         Unlock timing
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Minimum and maximum valid session times in seconds. The server always enforces at least 60
-        seconds.
+        Minimum wait and pass expiry in seconds. Set minimum wait to 0 to disable the waiting period.
       </p>
       {state.resource.loading && <p role="status">Loading unlock timing…</p>}
       {state.resource.error && (
@@ -109,8 +108,8 @@ export function OwnerTimingEditor() {
           Minimum time (seconds)
           <input
             type="number"
-            min={60}
-            max={1800}
+            min={0}
+            max={86399}
             step={1}
             className={input}
             value={state.draft?.minTimer ?? ""}
@@ -135,7 +134,7 @@ export function OwnerTimingEditor() {
         </label>
         {state.draft && !validTiming(state.draft) && (
           <p className="text-sm text-destructive">
-            Use whole seconds: minimum 60–1800, maximum above the minimum and no more than 86400.
+            Use whole seconds: minimum 0–86399; maximum must be greater than the minimum and no more than 86400.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
