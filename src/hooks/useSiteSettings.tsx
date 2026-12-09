@@ -62,11 +62,15 @@ export type ModOverride = {
   downloads_absolute: number | null;
   likes_absolute: number | null;
   real_downloads: number;
-  download_url: string | null;
-  /** AES-encrypted MEGA download link (encrypted with VITE_CIPHER_KEY). */
-  mega_enc: string | null;
-  /** AES-encrypted shortener/earn-link (e.g. followyou.me), shown before the unlock page (encrypted with VITE_CIPHER_KEY). */
+  /** Public availability flag; never expose the underlying download destination. */
+  has_download: boolean;
+  /** Public follow-step destination; users need it to complete the gate. */
   follow_enc: string | null;
+};
+
+export type OwnerModOverride = Omit<ModOverride, "has_download"> & {
+  download_url: string | null;
+  mega_enc: string | null;
 };
 
 export const DEFAULT_BRANDING: SiteBranding = {
@@ -213,7 +217,7 @@ async function fetchSiteSettingsBundle(): Promise<RawSettings> {
       { data: stats, error: statsError },
     ] = await Promise.all([
       supabase.from("site_settings").select("key, value").abortSignal(controller.signal),
-      supabase.from("mod_overrides").select("*").abortSignal(controller.signal),
+      supabase.from("public_mod_overrides").select("*").abortSignal(controller.signal),
       supabase
         .rpc("get_public_mod_stats", { p_slugs: baseMods.map((mod) => mod.slug) }, { get: true })
         .abortSignal(controller.signal),
