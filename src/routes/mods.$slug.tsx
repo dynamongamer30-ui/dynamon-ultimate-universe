@@ -586,9 +586,6 @@ function FollowGate({
   );
   const [waiting, setWaiting] = useState(false);
   const [errMsg, setErrMsg] = useState("");
-  // The first-party unlock link below carries this token explicitly. Do not
-  // rely on an external follow service to preserve the token in its redirect.
-  const [unlockToken, setUnlockToken] = useState<string | null>(null);
   const started = useRef(false);
   const dialogRef = useDialogFocus(true, onClose);
 
@@ -599,9 +596,9 @@ function FollowGate({
       if (!fingerprint)
         throw new Error("Enable site storage in your browser, then restart the download.");
 
-      // Server-side only: creates a pending pass and returns its one-time
-      // token. The unlock URL carries that token; it is still bound to this
-      // signed-in account and the mod's version on the server.
+      // Create the pending pass before the external step finishes. The final
+      // first-party destination recovers this pass for the same signed-in
+      // account and browser profile; no download link is exposed in this tab.
       const { data, error } = await supabase.rpc("create_secure_session", {
         p_slug: slug,
         p_fingerprint: fingerprint,
@@ -636,7 +633,6 @@ function FollowGate({
       }
       if (!res.token) throw new Error("We couldn’t start the download. Please try again.");
 
-      setUnlockToken(res.token);
       setWaiting(false);
       setStep("ready");
     } catch (e) {
