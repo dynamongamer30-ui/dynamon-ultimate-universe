@@ -13,7 +13,8 @@
     "preview": "nitro preview",
     "lint": "eslint .",
     "sitemap": "node scripts/generate-sitemap.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fingerprintjs/fingerprintjs": "^5.2.0",
