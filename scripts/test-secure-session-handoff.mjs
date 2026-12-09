@@ -374,6 +374,14 @@ test("the unlock page rejects an unsafe redeemed destination before it reaches a
   assert.match(unlockPage, /\["http:", "https:"\]\.includes\(parsed\.protocol\)/);
   assert.match(unlockPage, /parsed\.username \|\| parsed\.password/);
   assert.match(unlockPage, /unsafe_destination/);
+  assert.match(unlockPage, /secure_unlock_failed/);
+});
+
+test("follow-gate state changes are announced and handled failures use sanitized telemetry", async () => {
+  const modPage = await readFile(new URL("../src/routes/mods.$slug.tsx", import.meta.url), "utf8");
+  assert.match(modPage, /role="status" aria-live="polite" aria-atomic="true"/);
+  assert.match(modPage, /role="alert"/);
+  assert.match(modPage, /secure_handoff_create_failed/);
 });
 
 test("only authenticated users can create or redeem; direct token redemption of the superseded contract is revoked", async () => {
