@@ -160,7 +160,7 @@ before(async () => {
   // compatibility migration body without its production-only conditional
   // DROP VIEW block.
   const publicOverridesTableMigrationForPglite = publicOverridesTableMigrationSql.replace(
-    /^DO \\$\\$[\\s\\S]*?\\$\\$;\\s*/,
+    /^DO \$\$[\s\S]*?\$\$;\s*/,
     "",
   );
   await db.exec(publicOverridesTableMigrationForPglite);
