@@ -9,7 +9,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { MotionConfig, motion } from "motion/react";
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
 import { Toaster } from "sonner";
@@ -29,6 +29,7 @@ import { GamificationProvider } from "@/hooks/useGamification";
 import { OwnerReturnRedirect } from "@/components/OwnerReturnRedirect";
 import { ConfirmProvider } from "@/hooks/useConfirm";
 import { STALE_CHUNK_PATTERN, reloadOnce } from "@/lib/deployFreshness";
+import { useEffect } from "react";
 
 function NotFoundComponent() {
   return (
@@ -206,24 +207,6 @@ function PageTransition({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  useEffect(() => {
-    // Keep third-party advertising code out of the credential-bearing unlock page.
-    if (pathname === "/unlock" || pathname.startsWith("/unlock/")) return;
-    const sources = [
-      "https://bellnewyork.org/14/adf5b1ee6b832f9be47b5e77eb5bad0d",
-      "https://accountut.com/1/0fe92fbb2314bcf356364608867b7da9",
-    ];
-    const scripts = sources.map((src) => {
-      const script = document.createElement("script");
-      script.src = src;
-      script.async = true;
-      script.setAttribute("data-cfasync", "false");
-      document.head.appendChild(script);
-      return script;
-    });
-    return () => scripts.forEach((script) => script.remove());
-  }, [pathname]);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
