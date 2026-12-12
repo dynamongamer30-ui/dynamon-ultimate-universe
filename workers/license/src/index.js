@@ -53,11 +53,74 @@ async function safeR2Get(bucket, key) {
   }
 }
 
-// Exactly one private R2 object holds both wire formats and their AES keys.
-const ACTIVE_PAYLOAD = "active_payload";
+// Two versioned payload objects plus one small R2 manifest. The public wire
+// format remains unchanged: /payload defaults to latest and slot=previous is optional.
+const ACTIVE_PAYLOAD = "active_payload"; // legacy compatibility only
+const PAYLOAD_MANIFEST = "payload_manifest.json";
+function validGameVersion(value) {
+  return typeof value === "string" &&
+    /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/.test(value);
+}
+function compareGameVersions(a, b) {
+  const aa = a.split(".").map(Number), bb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (aa[i] !== bb[i]) return aa[i] > bb[i] ? 1 : -1;
+  return 0;
+}
+function payloadKey(version) { return "payload-" + version + ".json"; }
+async function readPayloadManifest(bucket) {
+  if (!bucket) return { schema: 1, versions: [] };
+  const object = await bucket.get(PAYLOAD_MANIFEST);
+  if (!object) return { schema: 1, versions: [] };
+  const value = await object.json();
+  if (!value || value.schema !== 1 || !Array.isArray(value.versions) || value.versions.length > 2)
+    throw Error("Invalid payload manifest");
+  const seen = new Set();
+  for (let i = 0; i < value.versions.length; i++) {
+    const item = value.versions[i];
+    if (!item || !validGameVersion(item.version) || item.key !== payloadKey(item.version) ||
+        !isBuildId(item.build) || seen.has(item.version) ||
+        (i > 0 && compareGameVersions(value.versions[i - 1].version, item.version) <= 0))
+      throw Error("Invalid payload manifest entry");
+    seen.add(item.version);
+  }
+  return value;
+}
+async function readVersionedPayload(bucket, entry) {
+  if (!bucket || !entry) return null;
+  const key = entry.key || payloadKey(entry.version);
+  if (typeof bucket.head === "function") {
+    const head = await bucket.head(key);
+    if (!head) return null;
+    const m = head.customMetadata || {};
+    if (m.format === "DG-ACTIVE-PAYLOAD-2") {
+      if (!isBuildId(m.build)) throw Error("Invalid versioned payload metadata");
+      const ranges = {
+        legacy: { offset: 0, length: Number(m.legacy_length) },
+        split: { offset: Number(m.split_offset), length: Number(m.split_length) },
+      };
+      for (const r of Object.values(ranges))
+        if (!Number.isSafeInteger(r.offset) || !Number.isSafeInteger(r.length) ||
+            r.offset < 0 || r.length <= 0 || r.offset + r.length > 10000000)
+          throw Error("Invalid versioned payload range");
+      return {
+        build: m.build, version: m.version || entry.version, key, ranges, etag: head.etag,
+        variants: {
+          legacy: { key_b64: m.legacy_key, ct_sha: m.legacy_sha },
+          split: { key_b64: m.split_key, ct_sha: m.split_sha },
+        },
+      };
+    }
+  }
+  const object = await bucket.get(key);
+  if (!object) return null;
+  const value = await object.json();
+  return value ? { ...value, version: entry.version, key } : null;
+}
 async function readActive(bucket) {
   if (!bucket) return null;
-  // Read the small private metadata for checks; do not parse the 7 MB legacy format.
+  const manifest = await readPayloadManifest(bucket);
+  if (manifest.versions.length) return readVersionedPayload(bucket, manifest.versions[0]);
+  // Old installations remain readable until their first versioned upload.
   if (typeof bucket.head === "function") {
     const head = await bucket.head(ACTIVE_PAYLOAD);
     if (!head) return null;
@@ -69,18 +132,11 @@ async function readActive(bucket) {
         split: { offset: Number(m.split_offset), length: Number(m.split_length) },
       };
       for (const r of Object.values(ranges))
-        if (
-          !Number.isSafeInteger(r.offset) ||
-          !Number.isSafeInteger(r.length) ||
-          r.offset < 0 ||
-          r.length <= 0 ||
-          r.offset + r.length > 10000000
-        )
+        if (!Number.isSafeInteger(r.offset) || !Number.isSafeInteger(r.length) ||
+            r.offset < 0 || r.length <= 0 || r.offset + r.length > 10000000)
           throw Error("Invalid active payload range");
       return {
-        build: m.build,
-        ranges,
-        etag: head.etag,
+        build: m.build, key: ACTIVE_PAYLOAD, ranges, etag: head.etag,
         variants: {
           legacy: { key_b64: m.legacy_key, ct_sha: m.legacy_sha },
           split: { key_b64: m.split_key, ct_sha: m.split_sha },
@@ -89,15 +145,33 @@ async function readActive(bucket) {
     }
   }
   const object = await bucket.get(ACTIVE_PAYLOAD);
-  return object ? await object.json() : null;
+  return object ? { ...(await object.json()), key: ACTIVE_PAYLOAD } : null;
+}
+async function readPayloadSlot(bucket, slot) {
+  const manifest = await readPayloadManifest(bucket);
+  if (manifest.versions.length) {
+    const index = slot === "previous" ? 1 : 0;
+    return index < manifest.versions.length
+      ? readVersionedPayload(bucket, manifest.versions[index])
+      : null;
+  }
+  return slot === "previous" ? null : readActive(bucket);
+}
+async function readPayloadForBuild(bucket, build) {
+  const manifest = await readPayloadManifest(bucket);
+  for (const entry of manifest.versions) {
+    const item = await readVersionedPayload(bucket, entry);
+    if (item && item.build === build) return item;
+  }
+  const legacy = await readActive(bucket);
+  return legacy && legacy.build === build ? legacy : null;
 }
 async function activeView(bucket, active, name) {
   if (!active.ranges) return active.variants[name];
-  const object = await bucket.get(ACTIVE_PAYLOAD, {
+  const object = await bucket.get(active.key || ACTIVE_PAYLOAD, {
     range: active.ranges[name],
     onlyIf: { etagMatches: active.etag },
   });
-  // A concurrent overwrite must not mix old metadata with new ciphertext.
   if (!object || !object.body) throw Error("Payload changed during loading; retry");
   const view = await object.json();
   if (view.build !== active.build || view.ct_sha !== active.variants[name].ct_sha)
@@ -620,39 +694,39 @@ export default {
     try {
       // ---------- loader: fetch encrypted payload (public, no secret here) ----------
       if (path === "/payload" && req.method === "GET") {
-        const active = await readActive(DG_R2);
+        const slot = url.searchParams.get("slot") === "previous" ? "previous" : "latest";
+        const requestedVersion = url.searchParams.get("version");
+        let active = null;
+        if (requestedVersion && validGameVersion(requestedVersion)) {
+          const manifest = await readPayloadManifest(DG_R2);
+          const entry = manifest.versions.find((item) => item.version === requestedVersion);
+          if (entry) active = await readVersionedPayload(DG_R2, entry);
+        } else {
+          active = await readPayloadSlot(DG_R2, slot);
+        }
         if (active) {
           const requested = url.searchParams.get("build");
           if (requested && requested !== active.build)
             return json({ error: "stale_build", retry: true }, 409);
           const view = await activeView(
-            DG_R2,
-            active,
-            url.searchParams.get("client") === "4" ? "split" : "legacy",
+            DG_R2, active, url.searchParams.get("client") === "4" ? "split" : "legacy",
           );
           return json(publicPayload(view));
         }
         const requestedBuild = url.searchParams.get("build");
         if (requestedBuild && !isBuildId(requestedBuild)) return json({ error: "no payload" }, 404);
-        const pointer =
-          url.searchParams.get("client") === "4" ? "current_build_v4" : "current_build";
+        if (slot === "previous" || requestedVersion) return json({ error: "no payload" }, 404);
+        const pointer = url.searchParams.get("client") === "4" ? "current_build_v4" : "current_build";
         const currentObject = await safeR2Get(DG_R2, pointer);
-        const build =
-          requestedBuild || (currentObject ? await currentObject.text() : await KV.get(pointer));
+        const build = requestedBuild || (currentObject ? await currentObject.text() : await KV.get(pointer));
         if (!isBuildId(build)) return json({ error: "no build" }, 404);
         const payloadObject = await safeR2Get(DG_R2, "ct:" + build);
         const ct = payloadObject ? await payloadObject.json() : await KV.get("ct:" + build, "json");
         if (!ct) return json({ error: "no payload" }, 404);
         return json({
-          build: build,
-          ct_b64: ct.ct_b64,
-          iv_b64: ct.iv_b64,
-          sig_b64: ct.sig_b64,
-          ct_sha: ct.ct_sha,
-          protocol: ct.protocol,
-          issued: ct.issued,
-          min_client: ct.min_client,
-          meta_sig_b64: ct.meta_sig_b64,
+          build: build, ct_b64: ct.ct_b64, iv_b64: ct.iv_b64, sig_b64: ct.sig_b64,
+          ct_sha: ct.ct_sha, protocol: ct.protocol, issued: ct.issued,
+          min_client: ct.min_client, meta_sig_b64: ct.meta_sig_b64,
         });
       }
 
@@ -714,12 +788,10 @@ export default {
           const reason = licenseReason(au, license, fp, Date.now());
           if (reason) return json({ blocked: true, reason });
         }
-        const active = await readActive(DG_R2);
+        const active = await readPayloadForBuild(DG_R2, build);
         let kf;
         if (active) {
-          if (build !== active.build)
-            return json({ blocked: true, reason: "stale-build", retry: true });
-          // Select by the signed ciphertext digest, not by an untrusted client label.
+          // Both retained versions remain valid; digest selects the signed client variant.
           const view = Object.values(active.variants).find((v) => v.ct_sha === ctsha);
           if (!view) return json({ blocked: true, reason: "integrity" });
           kf = view;
@@ -848,25 +920,17 @@ export default {
         return json({ ok: false, error: "device_mismatch" });
       }
 
-      // ---------- admin: upload encrypted payload ----------
+      // ---------- admin: upload a versioned encrypted payload ----------
       if (path === "/admin/upload-payload" && req.method === "POST") {
         if (!(await isAdmin())) return json({ error: "forbidden" }, 403);
         const d = await body();
-        if (d.format !== "DG-ACTIVE-PAYLOAD-1") {
-          return json(
-            {
-              error: "use_update_payload_once",
-              message: "Use the unified updater so both DEX formats stay compatible.",
-            },
-            400,
-          );
-        }
-        if (
-          !isBuildId(d.build) ||
-          !d.variants ||
-          !validView(d.variants.legacy, d.build, 3) ||
-          !validView(d.variants.split, d.build, 4)
-        )
+        if (d.format !== "DG-ACTIVE-PAYLOAD-1")
+          return json({ error: "use_update_payload_once", message: "Use the unified updater so both DEX formats stay compatible." }, 400);
+        if (!validGameVersion(d.game_version))
+          return json({ error: "invalid_game_version", message: "Supply a strict X.Y.Z game version." }, 400);
+        if (!isBuildId(d.build) || !d.variants ||
+            !validView(d.variants.legacy, d.build, 3) ||
+            !validView(d.variants.split, d.build, 4))
           return json({ error: "invalid_unified_payload" }, 400);
         const legacy = JSON.stringify(publicPayload(d.variants.legacy));
         const split = JSON.stringify(publicPayload(d.variants.split));
@@ -874,41 +938,85 @@ export default {
         const value = legacy + "\n" + split;
         if (bytes(value) > 10000000) return json({ error: "payload_too_large" }, 413);
         if (!DG_R2) return json({ error: "r2_binding_missing" }, 503);
-        const customMetadata = {
-          format: "DG-ACTIVE-PAYLOAD-2",
-          build: d.build,
-          legacy_length: String(bytes(legacy)),
-          split_offset: String(bytes(legacy) + 1),
-          split_length: String(bytes(split)),
-          legacy_key: d.variants.legacy.key_b64,
-          legacy_sha: d.variants.legacy.ct_sha,
-          split_key: d.variants.split.key_b64,
-          split_sha: d.variants.split.ct_sha,
+
+        const version = d.game_version;
+        const targetKey = payloadKey(version);
+        const oldManifest = await readPayloadManifest(DG_R2);
+        const previousEntry = oldManifest.versions.find((item) => item.version === version) || null;
+        const candidate = oldManifest.versions.filter((item) => item.version !== version)
+          .concat([{ version, key: targetKey, build: d.build, updated_at: new Date().toISOString() }])
+          .sort((a, b) => compareGameVersions(b.version, a.version));
+        const retained = candidate.slice(0, 2);
+        const removed = candidate.slice(2);
+        if (!retained.some((item) => item.version === version))
+          return json({ error: "version_too_old", message: "This version is lower than both retained versions; no payload was changed." }, 409);
+
+        const removedEntry = removed[0] || null;
+        const backup = async (key) => {
+          if (!key) return null;
+          const object = await DG_R2.get(key);
+          if (!object) return null;
+          return { bytes: await object.arrayBuffer(), customMetadata: object.customMetadata || {}, httpMetadata: object.httpMetadata || {} };
         };
+        const restore = async (key, saved) => {
+          if (saved) await DG_R2.put(key, saved.bytes, {
+            httpMetadata: saved.httpMetadata,
+            customMetadata: saved.customMetadata,
+          });
+        };
+        let targetBackup = null, removedBackup = null, legacyBackup = null;
         try {
-          await DG_R2.put(ACTIVE_PAYLOAD, value, {
-            httpMetadata: { contentType: "application/octet-stream" },
-            customMetadata,
+          targetBackup = await backup(targetKey);
+          if (removedEntry && removedEntry.key !== targetKey) {
+            removedBackup = await backup(removedEntry.key);
+            // Delete the oldest first so a third distinct payload never exists in R2.
+            await DG_R2.delete(removedEntry.key);
+          }
+          legacyBackup = await backup(ACTIVE_PAYLOAD);
+          if (legacyBackup) await DG_R2.delete(ACTIVE_PAYLOAD);
+
+          const customMetadata = {
+            format: "DG-ACTIVE-PAYLOAD-2", build: d.build, version,
+            legacy_length: String(bytes(legacy)),
+            split_offset: String(bytes(legacy) + 1),
+            split_length: String(bytes(split)),
+            legacy_key: d.variants.legacy.key_b64, legacy_sha: d.variants.legacy.ct_sha,
+            split_key: d.variants.split.key_b64, split_sha: d.variants.split.ct_sha,
+          };
+          await DG_R2.put(targetKey, value, {
+            httpMetadata: { contentType: "application/octet-stream" }, customMetadata,
+          });
+          const manifest = { schema: 1, versions: retained };
+          await DG_R2.put(PAYLOAD_MANIFEST, JSON.stringify(manifest), {
+            httpMetadata: { contentType: "application/json", cacheControl: "no-store" },
           });
         } catch (_) {
-          return json({ error: "payload_storage_failed" }, 503);
+          try {
+            await DG_R2.delete(targetKey);
+            await restore(targetKey, targetBackup);
+            if (removedEntry) await restore(removedEntry.key, removedBackup);
+            if (legacyBackup) await restore(ACTIVE_PAYLOAD, legacyBackup);
+          } catch (_) {}
+          return json({ error: "payload_storage_failed", rollback_attempted: true }, 503);
         }
-        // Publication is one overwrite. Cleanup errors must not be reported as an upload failure.
+
         let cleaned = { cleanup_complete: false };
-        try {
-          cleaned = await cleanupPayloadStorage(DG_R2, KV);
-        } catch (_) {}
+        try { cleaned = await cleanupPayloadStorage(DG_R2, KV); } catch (_) {}
         try {
           const darkEclipsePolicy = await fbGet("Config/DarkEclipsePolicy");
           if (darkEclipsePolicy && darkEclipsePolicy.enabled === true)
             await fbPut("Config/DarkEclipsePolicy", {
-              ...darkEclipsePolicy,
-              enabled: false,
-              disabledAt: Date.now(),
-              disabledByBuild: d.build,
+              ...darkEclipsePolicy, enabled: false, disabledAt: Date.now(), disabledByBuild: d.build,
             });
         } catch (_) {}
-        return json({ ok: true, build: d.build, current: true, clients: [3, 4], ...cleaned });
+        const latest = retained[0] || null;
+        const previous = retained[1] || null;
+        return json({
+          ok: true, build: d.build, version, overwritten: !!previousEntry,
+          latest: latest ? latest.version : null, previous: previous ? previous.version : null,
+          versions: retained, removed_version: removedEntry ? removedEntry.version : null,
+          clients: [3, 4], ...cleaned,
+        });
       }
       if (path === "/admin/cleanup-payload" && req.method === "POST") {
         if (!(await isAdmin())) return json({ error: "forbidden" }, 403);
@@ -938,21 +1046,26 @@ export default {
         return json({ ok: true, unbanned: d.fp });
       }
 
-      // ---------- admin: list active devices + current build ----------
+      // ---------- admin: list retained payload versions + current build ----------
       if (path === "/admin/list" && req.method === "GET") {
         if (!(await isAdmin())) return json({ error: "forbidden" }, 403);
-        const active = await readActive(DG_R2);
-        if (active)
+        const manifest = await readPayloadManifest(DG_R2);
+        if (manifest.versions.length) {
+          const latest = manifest.versions[0];
           return json({
-            current_build: active.build,
-            clients: [3, 4],
-            storage_mode: "single_record",
-            active: [],
-            presence_disabled: true,
+            current_build: latest.build, current_version: latest.version,
+            versions: manifest.versions, clients: [3, 4],
+            storage_mode: "two_versioned_objects", active: [], presence_disabled: true,
           });
+        }
+        const active = await readActive(DG_R2);
+        if (active) return json({
+          current_build: active.build, current_version: null, versions: [],
+          clients: [3, 4], storage_mode: "legacy_single_object", active: [], presence_disabled: true,
+        });
         const currentObject = await safeR2Get(DG_R2, "current_build");
         const current = currentObject ? await currentObject.text() : await KV.get("current_build");
-        return json({ current_build: current, active: [], presence_disabled: true });
+        return json({ current_build: current, current_version: null, versions: [], active: [], presence_disabled: true });
       }
 
       return json({ error: "not found" }, 404);
