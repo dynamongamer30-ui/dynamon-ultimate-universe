@@ -1,4 +1,6 @@
 import { publicUiConfig, safeLink } from "./public-ui.js";
+import { chooseRetainedVersions, compareGameVersions, payloadKey, sha256Hex, validGameVersion, validatePayloadManifest } from "./payload-versions.js";
+export { PayloadUploadCoordinator } from "./payload-coordinator.js";
 // Pure policy helpers: no credentials, database access, or request state.
 function licenseReason(activation, keyData, fingerprint, now) {
   if (!activation || !keyData) return "no-login";
@@ -57,34 +59,11 @@ async function safeR2Get(bucket, key) {
 // format remains unchanged: /payload defaults to latest and slot=previous is optional.
 const ACTIVE_PAYLOAD = "active_payload"; // legacy compatibility only
 const PAYLOAD_MANIFEST = "payload_manifest.json";
-function validGameVersion(value) {
-  return typeof value === "string" &&
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value) &&
-    value.split(".").every((part) => Number.isSafeInteger(Number(part)));
-}
-function compareGameVersions(a, b) {
-  const aa = a.split(".").map(Number), bb = b.split(".").map(Number);
-  for (let i = 0; i < 3; i++) if (aa[i] !== bb[i]) return aa[i] > bb[i] ? 1 : -1;
-  return 0;
-}
-function payloadKey(version) { return "payload-" + version + ".json"; }
 async function readPayloadManifest(bucket) {
   if (!bucket) return { schema: 1, versions: [] };
   const object = await bucket.get(PAYLOAD_MANIFEST);
   if (!object) return { schema: 1, versions: [] };
-  const value = await object.json();
-  if (!value || value.schema !== 1 || !Array.isArray(value.versions) || value.versions.length > 2)
-    throw Error("Invalid payload manifest");
-  const seen = new Set();
-  for (let i = 0; i < value.versions.length; i++) {
-    const item = value.versions[i];
-    if (!item || !validGameVersion(item.version) || item.key !== payloadKey(item.version) ||
-        !isBuildId(item.build) || seen.has(item.version) ||
-        (i > 0 && compareGameVersions(value.versions[i - 1].version, item.version) <= 0))
-      throw Error("Invalid payload manifest entry");
-    seen.add(item.version);
-  }
-  return value;
+  return validatePayloadManifest(await object.json(), isBuildId);
 }
 async function readVersionedPayload(bucket, entry) {
   if (!bucket || !entry) return null;
@@ -95,7 +74,9 @@ async function readVersionedPayload(bucket, entry) {
     const m = head.customMetadata || {};
     if (m.format === "DG-ACTIVE-PAYLOAD-2") {
       if (!isBuildId(m.build) || (m.version && m.version !== entry.version) ||
-          (entry.build && m.build !== entry.build))
+          (entry.build && m.build !== entry.build) ||
+          (entry.sha256 && m.sha256 && entry.sha256 !== m.sha256) ||
+          (entry.size_bytes && m.size_bytes && Number(m.size_bytes) !== entry.size_bytes))
         throw Error("Versioned payload metadata does not match the manifest");
       const ranges = {
         legacy: { offset: 0, length: Number(m.legacy_length) },
@@ -217,6 +198,91 @@ function validView(view, build, client) {
     /^[A-Za-z0-9+/]{86}==$/.test(view.meta_sig_b64)
   );
 }
+
+const PAYLOAD_CHUNK_BYTES = 192 * 1024;
+const PAYLOAD_RECOVERY_LEASE_MS = 10 * 60 * 1000;
+
+async function stagePayloadBytes(coordinator, uploadId, kind, bytes) {
+  const value = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let chunks = 0;
+  for (let offset = 0; offset < value.length; offset += PAYLOAD_CHUNK_BYTES) {
+    const part = value.subarray(offset, Math.min(offset + PAYLOAD_CHUNK_BYTES, value.length));
+    let binary = "";
+    for (let i = 0; i < part.length; i++) binary += String.fromCharCode(part[i]);
+    await coordinator.putChunk(uploadId, kind, chunks++, btoa(binary));
+  }
+  return { chunks, size: value.length };
+}
+
+async function readStagedPayloadBytes(coordinator, uploadId, kind, staged) {
+  if (!staged || !Number.isSafeInteger(staged.chunks) || !Number.isSafeInteger(staged.size))
+    throw Error("Missing durable recovery data");
+  const result = new Uint8Array(staged.size);
+  let offset = 0;
+  for (let i = 0; i < staged.chunks; i++) {
+    const encoded = await coordinator.getChunk(uploadId, kind, i);
+    if (typeof encoded !== "string") throw Error("Recovery chunk is missing");
+    const binary = atob(encoded);
+    const part = new Uint8Array(binary.length);
+    for (let j = 0; j < binary.length; j++) part[j] = binary.charCodeAt(j);
+    result.set(part, offset);
+    offset += part.length;
+  }
+  if (offset !== staged.size) throw Error("Recovery data length mismatch");
+  return result;
+}
+
+async function backupR2Object(bucket, coordinator, uploadId, kind, key) {
+  const object = await bucket.get(key);
+  if (!object) return null;
+  const bytes = new Uint8Array(await object.arrayBuffer());
+  const staged = await stagePayloadBytes(coordinator, uploadId, kind, bytes);
+  return {
+    ...staged,
+    customMetadata: object.customMetadata || {},
+    httpMetadata: object.httpMetadata || {},
+  };
+}
+
+async function restoreR2Object(bucket, coordinator, uploadId, kind, key, backup) {
+  if (!backup) {
+    await bucket.delete(key);
+    return;
+  }
+  const bytes = await readStagedPayloadBytes(coordinator, uploadId, kind, backup);
+  await bucket.put(key, bytes, {
+    customMetadata: backup.customMetadata || {},
+    httpMetadata: backup.httpMetadata || {},
+  });
+}
+
+async function restorePayloadJournal(bucket, coordinator, state) {
+  const m = state && state.metadata;
+  if (!m || !m.targetKey) throw Error("Recovery journal is incomplete");
+  await restoreR2Object(bucket, coordinator, state.uploadId, "target", m.targetKey, m.targetBackup);
+  if (m.removedKey)
+    await restoreR2Object(bucket, coordinator, state.uploadId, "removed", m.removedKey, m.removedBackup);
+  await restoreR2Object(bucket, coordinator, state.uploadId, "legacy", ACTIVE_PAYLOAD, m.legacyBackup);
+  await restoreR2Object(bucket, coordinator, state.uploadId, "manifest", PAYLOAD_MANIFEST, m.manifestBackup);
+}
+
+async function versionedPayloadInventory(bucket) {
+  const result = await bucket.list({ prefix: "payload-", limit: 1000 });
+  if (!result || result.truncated || !Array.isArray(result.objects))
+    throw Error("Payload inventory is incomplete");
+  const keys = result.objects.map((item) => item.key);
+  if (keys.some((key) => !/^payload-(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.]json$/.test(key)))
+    throw Error("Unexpected object in the versioned payload namespace");
+  return keys;
+}
+
+async function verifyVersionedPayloadInventory(bucket, manifest) {
+  const keys = await versionedPayloadInventory(bucket);
+  const expected = manifest.versions.map((item) => item.key);
+  return keys.length <= 2 && keys.length === expected.length &&
+    keys.every((key) => expected.includes(key));
+}
+
 async function cleanupPayloadStorage(bucket, kv) {
   let complete = true,
     removed = 0;
@@ -699,8 +765,10 @@ export default {
       if (path === "/payload" && req.method === "GET") {
         const slot = url.searchParams.get("slot") === "previous" ? "previous" : "latest";
         const requestedVersion = url.searchParams.get("version");
+        if (requestedVersion && !validGameVersion(requestedVersion))
+          return json({ error: "invalid_game_version" }, 400);
         let active = null;
-        if (requestedVersion && validGameVersion(requestedVersion)) {
+        if (requestedVersion) {
           const manifest = await readPayloadManifest(DG_R2);
           const entry = manifest.versions.find((item) => item.version === requestedVersion);
           if (entry) active = await readVersionedPayload(DG_R2, entry);
@@ -923,9 +991,11 @@ export default {
         return json({ ok: false, error: "device_mismatch" });
       }
 
-      // ---------- admin: upload a versioned encrypted payload ----------
+      // ---------- admin: durable two-version encrypted payload publication ----------
       if (path === "/admin/upload-payload" && req.method === "POST") {
         if (!(await isAdmin())) return json({ error: "forbidden" }, 403);
+        if (!env.PAYLOAD_COORDINATOR)
+          return json({ error: "payload_coordinator_missing" }, 503);
         const d = await body();
         if (d.format !== "DG-ACTIVE-PAYLOAD-1")
           return json({ error: "use_update_payload_once", message: "Use the unified updater so both DEX formats stay compatible." }, 400);
@@ -935,105 +1005,193 @@ export default {
             !validView(d.variants.legacy, d.build, 3) ||
             !validView(d.variants.split, d.build, 4))
           return json({ error: "invalid_unified_payload" }, 400);
+
         const legacy = JSON.stringify(publicPayload(d.variants.legacy));
         const split = JSON.stringify(publicPayload(d.variants.split));
-        const bytes = (value) => new TextEncoder().encode(value).byteLength;
-        const value = legacy + "\n" + split;
-        if (bytes(value) > 10000000) return json({ error: "payload_too_large" }, 413);
+        const encoder = new TextEncoder();
+        const legacyBytes = encoder.encode(legacy);
+        const splitBytes = encoder.encode(split);
+        const value = legacy + String.fromCharCode(10) + split;
+        const candidateBytes = encoder.encode(value);
+        if (candidateBytes.byteLength > 10000000) return json({ error: "payload_too_large" }, 413);
         if (!DG_R2) return json({ error: "r2_binding_missing" }, 503);
 
         const version = d.game_version;
         const targetKey = payloadKey(version);
         const oldManifest = await readPayloadManifest(DG_R2);
-        const inventory = await DG_R2.list({ prefix: "payload-", limit: 1000 });
-        if (!inventory || inventory.truncated || !Array.isArray(inventory.objects))
-          return json({ error: "payload_inventory_incomplete" }, 503);
-        const storedKeys = inventory.objects
-          .map((item) => item.key)
-          .filter((key) => /^payload-(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.json$/.test(key));
+        const storedKeys = await versionedPayloadInventory(DG_R2);
         const manifestKeys = oldManifest.versions.map((item) => item.key);
         if (storedKeys.length > 2 ||
+            storedKeys.length !== manifestKeys.length ||
             manifestKeys.some((key) => !storedKeys.includes(key)) ||
-            storedKeys.some((key) => !manifestKeys.includes(key) && key !== targetKey))
-          return json({ error: "payload_inventory_mismatch", message: "R2 payload objects do not match the two-slot manifest." }, 409);
-        const previousEntry = oldManifest.versions.find((item) => item.version === version) || null;
-        const candidate = oldManifest.versions.filter((item) => item.version !== version)
-          .concat([{ version, key: targetKey, build: d.build, updated_at: new Date().toISOString() }])
-          .sort((a, b) => compareGameVersions(b.version, a.version));
-        const retained = candidate.slice(0, 2);
-        const removed = candidate.slice(2);
-        if (!retained.some((item) => item.version === version))
-          return json({ error: "version_too_old", message: "This version is lower than both retained versions; no payload was changed." }, 409);
+            storedKeys.some((key) => !manifestKeys.includes(key)))
+          return json({ error: "payload_inventory_mismatch", message: "R2 payload objects do not match the two-slot manifest. Recover or repair inventory before uploading." }, 409);
 
-        const removedEntry = removed[0] || null;
-        const backup = async (key) => {
-          if (!key) return null;
-          const object = await DG_R2.get(key);
-          if (!object) return null;
-          return { bytes: await object.arrayBuffer(), customMetadata: object.customMetadata || {}, httpMetadata: object.httpMetadata || {} };
+        const digest = await sha256Hex(candidateBytes);
+        const candidateEntry = {
+          version,
+          key: targetKey,
+          build: d.build,
+          updated_at: new Date().toISOString(),
+          sha256: digest,
+          size_bytes: candidateBytes.byteLength,
         };
-        const restore = async (key, saved) => {
-          if (saved) await DG_R2.put(key, saved.bytes, {
-            httpMetadata: saved.httpMetadata,
-            customMetadata: saved.customMetadata,
-          });
-        };
-        let targetBackup = null, removedBackup = null, legacyBackup = null;
+        const selection = chooseRetainedVersions(oldManifest.versions, candidateEntry);
+        if (!selection.ok)
+          return json({ error: "version_too_old", message: "This version is lower than both retained versions; no payload was changed." }, 409);
+        const retained = selection.retained;
+        const removedEntry = selection.removed[0] || null;
+        const removedKey = removedEntry ? removedEntry.key : null;
+
+        const coordinator = env.PAYLOAD_COORDINATOR.getByName("payload-manager");
+        const uploadId = crypto.randomUUID();
+        const begin = await coordinator.begin(uploadId, { version, targetKey });
+        if (!begin.ok)
+          return json({ error: "upload_in_progress", active_phase: begin.phase, retry_after_ms: Math.max(1000, PAYLOAD_RECOVERY_LEASE_MS - (Date.now() - begin.updatedAt)) }, 409);
+
+        let mutationStarted = false;
         try {
-          targetBackup = await backup(targetKey);
-          if (removedEntry && removedEntry.key !== targetKey) {
-            removedBackup = await backup(removedEntry.key);
-            // Delete the oldest first so a third distinct payload never exists in R2.
-            await DG_R2.delete(removedEntry.key);
-          }
-          legacyBackup = await backup(ACTIVE_PAYLOAD);
+          const candidateStage = await stagePayloadBytes(coordinator, uploadId, "candidate", candidateBytes);
+          const targetBackup = await backupR2Object(DG_R2, coordinator, uploadId, "target", targetKey);
+          const removedBackup = removedKey
+            ? await backupR2Object(DG_R2, coordinator, uploadId, "removed", removedKey)
+            : null;
+          if (removedKey && !removedBackup)
+            throw Error("The previous payload listed in the manifest is missing from R2");
+          const legacyBackup = await backupR2Object(DG_R2, coordinator, uploadId, "legacy", ACTIVE_PAYLOAD);
+          const manifestBackup = await backupR2Object(DG_R2, coordinator, uploadId, "manifest", PAYLOAD_MANIFEST);
+          const metadata = {
+            version, targetKey, removedKey, candidateStage, targetBackup, removedBackup,
+            legacyBackup, manifestBackup, oldManifest,
+            nextManifest: { schema: 1, versions: retained },
+          };
+          await coordinator.update(uploadId, "ready", metadata);
+          await coordinator.update(uploadId, "mutating", metadata);
+          mutationStarted = true;
+          await coordinator.touch(uploadId);
+
+          if (removedKey) await DG_R2.delete(removedKey);
+          await coordinator.touch(uploadId);
           if (legacyBackup) await DG_R2.delete(ACTIVE_PAYLOAD);
+          await coordinator.touch(uploadId);
 
           const customMetadata = {
-            format: "DG-ACTIVE-PAYLOAD-2", build: d.build, version,
-            legacy_length: String(bytes(legacy)),
-            split_offset: String(bytes(legacy) + 1),
-            split_length: String(bytes(split)),
-            legacy_key: d.variants.legacy.key_b64, legacy_sha: d.variants.legacy.ct_sha,
-            split_key: d.variants.split.key_b64, split_sha: d.variants.split.ct_sha,
+            format: "DG-ACTIVE-PAYLOAD-2",
+            build: d.build,
+            version,
+            legacy_length: String(legacyBytes.byteLength),
+            split_offset: String(legacyBytes.byteLength + 1),
+            split_length: String(splitBytes.byteLength),
+            legacy_key: d.variants.legacy.key_b64,
+            legacy_sha: d.variants.legacy.ct_sha,
+            split_key: d.variants.split.key_b64,
+            split_sha: d.variants.split.ct_sha,
+            sha256: digest,
+            size_bytes: String(candidateBytes.byteLength),
           };
-          await DG_R2.put(targetKey, value, {
-            httpMetadata: { contentType: "application/octet-stream" }, customMetadata,
+          await DG_R2.put(targetKey, candidateBytes, {
+            httpMetadata: { contentType: "application/octet-stream", cacheControl: "no-store" },
+            customMetadata,
           });
-          const manifest = { schema: 1, versions: retained };
-          await DG_R2.put(PAYLOAD_MANIFEST, JSON.stringify(manifest), {
+          await coordinator.touch(uploadId);
+
+          const readback = await DG_R2.get(targetKey);
+          if (!readback) throw Error("Uploaded payload cannot be read back");
+          const readbackBytes = new Uint8Array(await readback.arrayBuffer());
+          if (readbackBytes.byteLength !== candidateBytes.byteLength ||
+              await sha256Hex(readbackBytes) !== digest)
+            throw Error("Uploaded payload read-back verification failed");
+          const head = await DG_R2.head(targetKey);
+          if (!head || head.customMetadata?.sha256 !== digest ||
+              head.customMetadata?.build !== d.build ||
+              head.customMetadata?.version !== version)
+            throw Error("Uploaded payload metadata verification failed");
+
+          const nextManifest = { schema: 1, versions: retained };
+          await DG_R2.put(PAYLOAD_MANIFEST, JSON.stringify(nextManifest), {
             httpMetadata: { contentType: "application/json", cacheControl: "no-store" },
           });
-        } catch (_) {
-          try { await DG_R2.delete(targetKey); } catch (_) {}
-          try { await restore(targetKey, targetBackup); } catch (_) {}
-          if (removedEntry) {
-            try { await restore(removedEntry.key, removedBackup); } catch (_) {}
-          }
-          if (legacyBackup) {
-            try { await restore(ACTIVE_PAYLOAD, legacyBackup); } catch (_) {}
-          }
-          return json({ error: "payload_storage_failed", rollback_attempted: true }, 503);
-        }
+          await coordinator.touch(uploadId);
+          const publishedManifest = await readPayloadManifest(DG_R2);
+          if (JSON.stringify(publishedManifest) !== JSON.stringify(nextManifest) ||
+              !(await verifyVersionedPayloadInventory(DG_R2, publishedManifest)))
+            throw Error("Published manifest and R2 inventory verification failed");
 
-        let cleaned = { cleanup_complete: false };
-        try { cleaned = await cleanupPayloadStorage(DG_R2, KV); } catch (_) {}
-        try {
-          const darkEclipsePolicy = await fbGet("Config/DarkEclipsePolicy");
-          if (darkEclipsePolicy && darkEclipsePolicy.enabled === true)
-            await fbPut("Config/DarkEclipsePolicy", {
-              ...darkEclipsePolicy, enabled: false, disabledAt: Date.now(), disabledByBuild: d.build,
-            });
-        } catch (_) {}
-        const latest = retained[0] || null;
-        const previous = retained[1] || null;
-        return json({
-          ok: true, build: d.build, version, overwritten: !!previousEntry,
-          latest: latest ? latest.version : null, previous: previous ? previous.version : null,
-          versions: retained, removed_version: removedEntry ? removedEntry.version : null,
-          clients: [3, 4], ...cleaned,
-        });
+          await coordinator.update(uploadId, "committed", metadata);
+          let coordinatorCleanupPending = false;
+          try { await coordinator.release(uploadId); } catch (_) { coordinatorCleanupPending = true; }
+
+          let cleaned = { cleanup_complete: false, removed: 0 };
+          try { cleaned = await cleanupPayloadStorage(DG_R2, KV); } catch (_) {}
+          try {
+            const darkEclipsePolicy = await fbGet("Config/DarkEclipsePolicy");
+            if (darkEclipsePolicy && darkEclipsePolicy.enabled === true)
+              await fbPut("Config/DarkEclipsePolicy", {
+                ...darkEclipsePolicy, enabled: false, disabledAt: Date.now(), disabledByBuild: d.build,
+              });
+          } catch (_) {}
+          return json({
+            ok: true, build: d.build, version, overwritten: !!oldManifest.versions.find((item) => item.version === version),
+            latest: retained[0]?.version || null, previous: retained[1]?.version || null,
+            versions: retained, removed_version: removedEntry ? removedEntry.version : null,
+            clients: [3, 4], payload_object_count: retained.length,
+            coordinator_cleanup_pending: coordinatorCleanupPending, ...cleaned,
+          });
+        } catch (error) {
+          let rollbackComplete = !mutationStarted;
+          let coordinatorCleanupPending = false;
+          if (mutationStarted) {
+            try {
+              const state = await coordinator.getStatus();
+              if (state && state.uploadId === uploadId) {
+                if (state.phase === "committed") {
+                  coordinatorCleanupPending = !(await coordinator.release(uploadId));
+                  return json({ ok: true, committed: true, coordinator_cleanup_pending: coordinatorCleanupPending });
+                }
+                await restorePayloadJournal(DG_R2, coordinator, state);
+                rollbackComplete = true;
+              }
+            } catch (_) {
+              rollbackComplete = false;
+            }
+          }
+          if (rollbackComplete) {
+            try { await coordinator.release(uploadId); } catch (_) { coordinatorCleanupPending = true; }
+          }
+          return json({
+            error: rollbackComplete ? "payload_storage_failed" : "payload_recovery_required",
+            message: rollbackComplete ? "Upload failed and the previous production state was restored." : "Upload failed. Durable recovery data and the upload lock were retained; call /admin/recover-payload after the active lease expires.",
+            rollback_attempted: mutationStarted,
+            rollback_complete: rollbackComplete,
+            coordinator_cleanup_pending: coordinatorCleanupPending,
+          }, 503);
+        }
       }
+
+      // ---------- admin: recover an interrupted payload publication ----------
+      if (path === "/admin/recover-payload" && req.method === "POST") {
+        if (!(await isAdmin())) return json({ error: "forbidden" }, 403);
+        if (!env.PAYLOAD_COORDINATOR || !DG_R2)
+          return json({ error: "payload_recovery_unavailable" }, 503);
+        const coordinator = env.PAYLOAD_COORDINATOR.getByName("payload-manager");
+        const state = await coordinator.getStatus();
+        if (!state) return json({ ok: true, recovered: false, recovery_required: false });
+        const age = Date.now() - state.updatedAt;
+        if (age < PAYLOAD_RECOVERY_LEASE_MS)
+          return json({ ok: false, recovery_required: true, active_phase: state.phase, retry_after_ms: PAYLOAD_RECOVERY_LEASE_MS - age }, 409);
+        try {
+          if (state.phase === "mutating") {
+            await restorePayloadJournal(DG_R2, coordinator, state);
+            await coordinator.release(state.uploadId);
+            return json({ ok: true, recovered: true, recovery_required: false });
+          }
+          await coordinator.release(state.uploadId);
+          return json({ ok: true, recovered: false, discarded_staging: state.phase !== "committed", finalized: state.phase === "committed", recovery_required: false });
+        } catch (_) {
+          return json({ error: "payload_recovery_failed", recovery_required: true }, 503);
+        }
+      }
+
       if (path === "/admin/cleanup-payload" && req.method === "POST") {
         if (!(await isAdmin())) return json({ error: "forbidden" }, 403);
         const active = await readActive(DG_R2);
@@ -1066,12 +1224,19 @@ export default {
       if (path === "/admin/list" && req.method === "GET") {
         if (!(await isAdmin())) return json({ error: "forbidden" }, 403);
         const manifest = await readPayloadManifest(DG_R2);
+        const inventory = await versionedPayloadInventory(DG_R2);
+        const manifestKeys = manifest.versions.map((item) => item.key);
+        const inventoryConsistent = inventory.length === manifestKeys.length &&
+          inventory.every((key) => manifestKeys.includes(key)) &&
+          manifestKeys.every((key) => inventory.includes(key));
         if (manifest.versions.length) {
           const latest = manifest.versions[0];
           return json({
             current_build: latest.build, current_version: latest.version,
             versions: manifest.versions, clients: [3, 4],
-            storage_mode: "two_versioned_objects", active: [], presence_disabled: true,
+            storage_mode: "two_versioned_objects", payload_object_count: inventory.length,
+            inventory_consistent: inventoryConsistent,
+            active: [], presence_disabled: true,
           });
         }
         const active = await readActive(DG_R2);

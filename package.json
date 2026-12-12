@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "format": "prettier --write .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:payload-manager": "node --test workers/license/tests/payload-manager.test.mjs"
   },
   "dependencies": {
     "@fingerprintjs/fingerprintjs": "^5.2.0",

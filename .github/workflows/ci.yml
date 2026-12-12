@@ -55,6 +55,9 @@ jobs:
       - name: Secure handoff contract tests
         run: pnpm test:handoff
 
+      - name: Payload manager contract tests
+        run: pnpm test:payload-manager
+
       - name: Build Cloudflare Worker application
         run: pnpm build
 

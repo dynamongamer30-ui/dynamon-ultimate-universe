@@ -1,0 +1,8 @@
+Install:
+  pkg update
+  pkg install python -y
+
+Run from this directory:
+  python rv-payload.py
+
+The uploader asks for X.Y.Z, the unified payload JSON path, and the admin key (hidden input).

@@ -28,3 +28,12 @@ bucket_name = "dynamon-mods"
 #
 # The deployed URL becomes VITE_LICENSE_WORKER_URL in the web app's env.
 # ---------------------------------------------------------------------------
+
+# Single-writer coordination and durable recovery journal for payload publication.
+[[durable_objects.bindings]]
+name = "PAYLOAD_COORDINATOR"
+class_name = "PayloadUploadCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PayloadUploadCoordinator"]
