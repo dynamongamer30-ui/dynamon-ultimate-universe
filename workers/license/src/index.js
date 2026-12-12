@@ -94,7 +94,9 @@ async function readVersionedPayload(bucket, entry) {
     if (!head) return null;
     const m = head.customMetadata || {};
     if (m.format === "DG-ACTIVE-PAYLOAD-2") {
-      if (!isBuildId(m.build)) throw Error("Invalid versioned payload metadata");
+      if (!isBuildId(m.build) || (m.version && m.version !== entry.version) ||
+          (entry.build && m.build !== entry.build))
+        throw Error("Versioned payload metadata does not match the manifest");
       const ranges = {
         legacy: { offset: 0, length: Number(m.legacy_length) },
         split: { offset: Number(m.split_offset), length: Number(m.split_length) },
