@@ -59,7 +59,7 @@ const ACTIVE_PAYLOAD = "active_payload"; // legacy compatibility only
 const PAYLOAD_MANIFEST = "payload_manifest.json";
 function validGameVersion(value) {
   return typeof value === "string" &&
-    /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/.test(value);
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value);
 }
 function compareGameVersions(a, b) {
   const aa = a.split(".").map(Number), bb = b.split(".").map(Number);
