@@ -59,7 +59,8 @@ const ACTIVE_PAYLOAD = "active_payload"; // legacy compatibility only
 const PAYLOAD_MANIFEST = "payload_manifest.json";
 function validGameVersion(value) {
   return typeof value === "string" &&
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value);
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value) &&
+    value.split(".").every((part) => Number.isSafeInteger(Number(part)));
 }
 function compareGameVersions(a, b) {
   const aa = a.split(".").map(Number), bb = b.split(".").map(Number);
@@ -1065,7 +1066,10 @@ export default {
         });
         const currentObject = await safeR2Get(DG_R2, "current_build");
         const current = currentObject ? await currentObject.text() : await KV.get("current_build");
-        return json({ current_build: current, current_version: null, versions: [], active: [], presence_disabled: true });
+        return json({
+          current_build: current, current_version: null, versions: [],
+          storage_mode: "two_versioned_objects", active: [], presence_disabled: true,
+        });
       }
 
       return json({ error: "not found" }, 404);
