@@ -1,5 +1,5 @@
 import { publicUiConfig, safeLink } from "./public-ui.js";
-import { chooseRetainedVersions, compareGameVersions, payloadKey, sha256Hex, validGameVersion, validatePayloadManifest } from "./payload-versions.js";
+import { chooseRetainedVersions, payloadKey, sha256Hex, validGameVersion, validatePayloadManifest } from "./payload-versions.js";
 export { PayloadUploadCoordinator } from "./payload-coordinator.js";
 // Pure policy helpers: no credentials, database access, or request state.
 function licenseReason(activation, keyData, fingerprint, now) {
@@ -1117,9 +1117,11 @@ export default {
               !(await verifyVersionedPayloadInventory(DG_R2, publishedManifest)))
             throw Error("Published manifest and R2 inventory verification failed");
 
-          await coordinator.update(uploadId, "committed", metadata);
+          if (!(await coordinator.update(uploadId, "committed", metadata)))
+            throw Error("Could not persist the committed upload state");
           let coordinatorCleanupPending = false;
-          try { await coordinator.release(uploadId); } catch (_) { coordinatorCleanupPending = true; }
+          try { coordinatorCleanupPending = !(await coordinator.release(uploadId)); }
+          catch (_) { coordinatorCleanupPending = true; }
 
           let cleaned = { cleanup_complete: false, removed: 0 };
           try { cleaned = await cleanupPayloadStorage(DG_R2, KV); } catch (_) {}
@@ -1145,7 +1147,8 @@ export default {
               const state = await coordinator.getStatus();
               if (state && state.uploadId === uploadId) {
                 if (state.phase === "committed") {
-                  coordinatorCleanupPending = !(await coordinator.release(uploadId));
+                  try { coordinatorCleanupPending = !(await coordinator.release(uploadId)); }
+                  catch (_) { coordinatorCleanupPending = true; }
                   return json({ ok: true, committed: true, coordinator_cleanup_pending: coordinatorCleanupPending });
                 }
                 await restorePayloadJournal(DG_R2, coordinator, state);
@@ -1177,6 +1180,14 @@ export default {
         const state = await coordinator.getStatus();
         if (!state) return json({ ok: true, recovered: false, recovery_required: false });
         const age = Date.now() - state.updatedAt;
+        if (state.phase === "committed") {
+          try {
+            await coordinator.release(state.uploadId);
+            return json({ ok: true, recovered: false, discarded_staging: false, finalized: true, recovery_required: false });
+          } catch (_) {
+            return json({ error: "payload_recovery_failed", recovery_required: true }, 503);
+          }
+        }
         if (age < PAYLOAD_RECOVERY_LEASE_MS)
           return json({ ok: false, recovery_required: true, active_phase: state.phase, retry_after_ms: PAYLOAD_RECOVERY_LEASE_MS - age }, 409);
         try {
