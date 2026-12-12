@@ -945,6 +945,17 @@ export default {
         const version = d.game_version;
         const targetKey = payloadKey(version);
         const oldManifest = await readPayloadManifest(DG_R2);
+        const inventory = await DG_R2.list({ prefix: "payload-", limit: 1000 });
+        if (!inventory || inventory.truncated || !Array.isArray(inventory.objects))
+          return json({ error: "payload_inventory_incomplete" }, 503);
+        const storedKeys = inventory.objects
+          .map((item) => item.key)
+          .filter((key) => /^payload-(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.json$/.test(key));
+        const manifestKeys = oldManifest.versions.map((item) => item.key);
+        if (storedKeys.length > 2 ||
+            manifestKeys.some((key) => !storedKeys.includes(key)) ||
+            storedKeys.some((key) => !manifestKeys.includes(key) && key !== targetKey))
+          return json({ error: "payload_inventory_mismatch", message: "R2 payload objects do not match the two-slot manifest." }, 409);
         const previousEntry = oldManifest.versions.find((item) => item.version === version) || null;
         const candidate = oldManifest.versions.filter((item) => item.version !== version)
           .concat([{ version, key: targetKey, build: d.build, updated_at: new Date().toISOString() }])
@@ -994,12 +1005,14 @@ export default {
             httpMetadata: { contentType: "application/json", cacheControl: "no-store" },
           });
         } catch (_) {
-          try {
-            await DG_R2.delete(targetKey);
-            await restore(targetKey, targetBackup);
-            if (removedEntry) await restore(removedEntry.key, removedBackup);
-            if (legacyBackup) await restore(ACTIVE_PAYLOAD, legacyBackup);
-          } catch (_) {}
+          try { await DG_R2.delete(targetKey); } catch (_) {}
+          try { await restore(targetKey, targetBackup); } catch (_) {}
+          if (removedEntry) {
+            try { await restore(removedEntry.key, removedBackup); } catch (_) {}
+          }
+          if (legacyBackup) {
+            try { await restore(ACTIVE_PAYLOAD, legacyBackup); } catch (_) {}
+          }
           return json({ error: "payload_storage_failed", rollback_attempted: true }, 503);
         }
 
