@@ -950,7 +950,7 @@ export default {
           return json({ error: "payload_inventory_incomplete" }, 503);
         const storedKeys = inventory.objects
           .map((item) => item.key)
-          .filter((key) => /^payload-(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.json$/.test(key));
+          .filter((key) => /^payload-(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.json$/.test(key));
         const manifestKeys = oldManifest.versions.map((item) => item.key);
         if (storedKeys.length > 2 ||
             manifestKeys.some((key) => !storedKeys.includes(key)) ||
