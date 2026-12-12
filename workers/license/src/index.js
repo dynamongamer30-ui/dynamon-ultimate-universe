@@ -75,8 +75,8 @@ async function readVersionedPayload(bucket, entry) {
     if (m.format === "DG-ACTIVE-PAYLOAD-2") {
       if (!isBuildId(m.build) || (m.version && m.version !== entry.version) ||
           (entry.build && m.build !== entry.build) ||
-          (entry.sha256 && m.sha256 && entry.sha256 !== m.sha256) ||
-          (entry.size_bytes && m.size_bytes && Number(m.size_bytes) !== entry.size_bytes))
+          (entry.sha256 && entry.sha256 !== m.sha256) ||
+          (entry.size_bytes && (Number(m.size_bytes) !== entry.size_bytes || head.size !== entry.size_bytes)))
         throw Error("Versioned payload metadata does not match the manifest");
       const ranges = {
         legacy: { offset: 0, length: Number(m.legacy_length) },
