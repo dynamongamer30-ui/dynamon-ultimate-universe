@@ -52,14 +52,17 @@ jobs:
       - name: Type-check
         run: pnpm check
 
-      - name: Secure handoff contract tests
-        run: pnpm test:handoff
-
       - name: Payload manager contract tests
         run: pnpm test:payload-manager
 
+      - name: Termux uploader syntax check
+        run: python3 -m py_compile Mod/rv-payload.py
+
       - name: Build Cloudflare Worker application
         run: pnpm build
+
+      - name: Secure handoff contract tests
+        run: pnpm test:handoff
 
       - name: Install Chromium for browser tests
         run: pnpm exec playwright install --with-deps chromium

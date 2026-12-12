@@ -1052,6 +1052,9 @@ export default {
         let mutationStarted = false;
         try {
           const candidateStage = await stagePayloadBytes(coordinator, uploadId, "candidate", candidateBytes);
+          const stagedCandidateBytes = await readStagedPayloadBytes(coordinator, uploadId, "candidate", candidateStage);
+          if (await sha256Hex(stagedCandidateBytes) !== digest)
+            throw Error("Durable candidate staging verification failed");
           const targetBackup = await backupR2Object(DG_R2, coordinator, uploadId, "target", targetKey);
           const removedBackup = removedKey
             ? await backupR2Object(DG_R2, coordinator, uploadId, "removed", removedKey)
@@ -1089,7 +1092,7 @@ export default {
             sha256: digest,
             size_bytes: String(candidateBytes.byteLength),
           };
-          await DG_R2.put(targetKey, candidateBytes, {
+          await DG_R2.put(targetKey, stagedCandidateBytes, {
             httpMetadata: { contentType: "application/octet-stream", cacheControl: "no-store" },
             customMetadata,
           });
@@ -1098,7 +1101,7 @@ export default {
           const readback = await DG_R2.get(targetKey);
           if (!readback) throw Error("Uploaded payload cannot be read back");
           const readbackBytes = new Uint8Array(await readback.arrayBuffer());
-          if (readbackBytes.byteLength !== candidateBytes.byteLength ||
+          if (readbackBytes.byteLength !== stagedCandidateBytes.byteLength ||
               await sha256Hex(readbackBytes) !== digest)
             throw Error("Uploaded payload read-back verification failed");
           const head = await DG_R2.head(targetKey);
