@@ -1276,7 +1276,9 @@ export default {
         const active = await readActive(DG_R2);
         if (active) return json({
           current_build: active.build, current_version: null, versions: [],
-          clients: [3, 4], storage_mode: "legacy_single_object", active: [], presence_disabled: true,
+          clients: [3, 4], storage_mode: "legacy_single_object",
+          payload_object_count: inventory.length, inventory_consistent: inventoryConsistent,
+          active: [], presence_disabled: true,
         });
         const currentObject = await safeR2Get(DG_R2, "current_build");
         const current = currentObject ? await currentObject.text() : await KV.get("current_build");
