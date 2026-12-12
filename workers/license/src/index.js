@@ -1051,6 +1051,16 @@ export default {
 
         let mutationStarted = false;
         try {
+          // Re-read under the coordinator lock. A request may have completed its
+          // initial preflight before another upload committed and released the lock.
+          const lockedManifest = await readPayloadManifest(DG_R2);
+          const lockedInventory = await versionedPayloadInventory(DG_R2);
+          if (JSON.stringify(lockedManifest) !== JSON.stringify(oldManifest) ||
+              lockedInventory.length !== storedKeys.length ||
+              lockedInventory.some((key) => !storedKeys.includes(key))) {
+            await coordinator.release(uploadId);
+            return json({ error: "payload_state_changed", message: "Payload state changed while waiting for the upload lock. Retry the upload." }, 409);
+          }
           const candidateStage = await stagePayloadBytes(coordinator, uploadId, "candidate", candidateBytes);
           const stagedCandidateBytes = await readStagedPayloadBytes(coordinator, uploadId, "candidate", candidateStage);
           if (await sha256Hex(stagedCandidateBytes) !== digest)
