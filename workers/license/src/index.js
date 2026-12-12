@@ -279,8 +279,20 @@ async function versionedPayloadInventory(bucket) {
 async function verifyVersionedPayloadInventory(bucket, manifest) {
   const keys = await versionedPayloadInventory(bucket);
   const expected = manifest.versions.map((item) => item.key);
-  return keys.length <= 2 && keys.length === expected.length &&
-    keys.every((key) => expected.includes(key));
+  if (keys.length > 2 || keys.length !== expected.length ||
+      !keys.every((key) => expected.includes(key))) return false;
+  for (const entry of manifest.versions) {
+    const head = await bucket.head(entry.key);
+    if (!head) return false;
+    const metadata = head.customMetadata || {};
+    if (metadata.format !== "DG-ACTIVE-PAYLOAD-2" ||
+        metadata.build !== entry.build ||
+        metadata.version !== entry.version ||
+        (entry.sha256 && metadata.sha256 !== entry.sha256) ||
+        (entry.size_bytes && (Number(metadata.size_bytes) !== entry.size_bytes || head.size !== entry.size_bytes)))
+      return false;
+  }
+  return true;
 }
 
 async function cleanupPayloadStorage(bucket, kv) {
@@ -1250,9 +1262,7 @@ export default {
         const manifest = await readPayloadManifest(DG_R2);
         const inventory = await versionedPayloadInventory(DG_R2);
         const manifestKeys = manifest.versions.map((item) => item.key);
-        const inventoryConsistent = inventory.length === manifestKeys.length &&
-          inventory.every((key) => manifestKeys.includes(key)) &&
-          manifestKeys.every((key) => inventory.includes(key));
+        const inventoryConsistent = await verifyVersionedPayloadInventory(DG_R2, manifest);
         if (manifest.versions.length) {
           const latest = manifest.versions[0];
           return json({

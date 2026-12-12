@@ -61,6 +61,9 @@ jobs:
       - name: Build Cloudflare Worker application
         run: pnpm build
 
+      - name: Validate dg Worker bundle and Wrangler configuration
+        run: pnpm exec wrangler deploy --dry-run --config workers/license/wrangler.toml
+
       - name: Secure handoff contract tests
         run: pnpm test:handoff
 
