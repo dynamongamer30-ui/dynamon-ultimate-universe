@@ -49,7 +49,12 @@ function AccountRank({ userId }: { userId: string }) {
   return (
     <section className="mt-10" aria-labelledby="trainer-rank-title">
       <div className="flex items-center gap-2">
-        <Trophy className="h-4 w-4 text-amber-300" />
+        <span
+          className={`grid h-8 w-8 place-items-center rounded-xl border border-[var(--gold)]/35 bg-[var(--gold)]/10 ${!reducedMotion ? "crest-float-3d" : ""}`}
+          aria-hidden="true"
+        >
+          <Trophy className="h-4 w-4 text-[var(--gold)]" />
+        </span>
         <h2
           id="trainer-rank-title"
           className="font-display text-xl font-bold uppercase tracking-tight"
@@ -103,7 +108,37 @@ function AccountRank({ userId }: { userId: string }) {
           </button>
         </div>
       )}
-      {known && <p className="mt-4 text-sm font-semibold">Current Trainer Rank: Level {current}</p>}
+      {known && (
+        <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-border/80 bg-background/50 p-4">
+          <div
+            onPointerMove={(e) => {
+              if (e.pointerType === "touch") return;
+              const r = e.currentTarget.getBoundingClientRect();
+              const px = (e.clientX - r.left) / r.width - 0.5;
+              const py = (e.clientY - r.top) / r.height - 0.5;
+              e.currentTarget.style.transform = `perspective(500px) rotateY(${(px * 22).toFixed(1)}deg) rotateX(${(-py * 22).toFixed(1)}deg)`;
+            }}
+            onPointerLeave={(e) => {
+              e.currentTarget.style.transform = "";
+            }}
+            className={`dual-ring-halo crest-float-3d shrink-0 cursor-grab transition-transform duration-200 ${
+              (current ?? 0) >= 5 ? "state-gold" : ""
+            }`}
+          >
+            <div className="dual-ring-inner grid h-14 w-14 place-items-center font-display text-lg font-black text-primary-ink">
+              L{current}
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-bold text-foreground">
+              Current Trainer Rank: Level {current}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Hover or drag the 3D crest to inspect tier shimmer
+            </p>
+          </div>
+        </div>
+      )}
       {!settled && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
           Waiting for daily check-in before looking up your rank…
@@ -120,7 +155,7 @@ function AccountRank({ userId }: { userId: string }) {
         </p>
       )}
       {known && personal?.kind === "terminal" && !!levels?.length && (
-        <p role="status" className="mt-3 text-sm text-emerald-300">
+        <p role="status" className="mt-3 text-sm text-[var(--success)]">
           All configured Trainer Rank rewards claimed.
         </p>
       )}
@@ -150,10 +185,10 @@ function AccountRank({ userId }: { userId: string }) {
                 initial={reducedMotion ? false : { opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={reducedMotion ? { duration: 0 } : { delay: level.level * 0.02 }}
-                className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 ${claimed ? "border-emerald-400/30 bg-emerald-500/5" : claimable ? "border-primary/40 bg-primary/5" : "border-border bg-card/30"}`}
+                className={`surface-l1 edge-light flex flex-wrap items-center gap-3 rounded-2xl border p-4 ${claimed ? "border-[var(--success)]/35 bg-[var(--success)]/10" : claimable ? "border-primary/40 bg-primary/5" : "border-border/80"}`}
               >
                 <span
-                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display font-black ${claimed ? "bg-emerald-500/15 text-emerald-300" : "bg-card text-muted-foreground"}`}
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display font-black ${claimed ? "bg-[var(--success)]/15 text-[var(--success)]" : "bg-card text-muted-foreground"}`}
                   aria-hidden="true"
                 >
                   {claimed ? <Check className="h-5 w-5" /> : level.level}
@@ -179,10 +214,10 @@ function AccountRank({ userId }: { userId: string }) {
                 {level.reward_kind !== "none" && (
                   <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2.5 py-1 text-xs font-semibold">
                     {level.reward_kind === "phoenix_pass" ? (
-                      <Feather className="h-4 w-4 shrink-0 text-amber-300" />
+                      <Feather className="h-4 w-4 shrink-0 text-[var(--gold)]" />
                     ) : (
                       <KeyRound
-                        className={`h-4 w-4 shrink-0 ${level.reward_kind === "trainer_vip_key" ? "text-fuchsia-300" : "text-primary-ink"}`}
+                        className={`h-4 w-4 shrink-0 ${level.reward_kind === "trainer_vip_key" ? "text-[var(--gold)]" : "text-primary-ink"}`}
                       />
                     )}
                     <span>{rewardLabel(level.reward_kind, level.reward_qty)}</span>
