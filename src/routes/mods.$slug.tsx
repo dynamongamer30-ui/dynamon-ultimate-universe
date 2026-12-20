@@ -198,7 +198,7 @@ function ModDetail() {
   };
 
   return (
-    <PageShell>
+    <PageShell showBackHome={false}>
       <TrackBuildView mod={mod} />
       <div className="mb-2">
         <Link
