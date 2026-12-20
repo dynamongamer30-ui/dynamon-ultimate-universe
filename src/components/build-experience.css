@@ -540,3 +540,149 @@ html[data-website-theme="royal-black"] .comparison-open {
     transform: none;
   }
 }
+
+
+/* Royal Black Light — complete surface and typography correction */
+html[data-website-theme="royal-black"][data-color-mode="light"] {
+  --dg-royal-ink: #f4f5f7;
+  --dg-royal-panel: #ffffff;
+  --dg-royal-raised: #f7f8fa;
+  --dg-royal-line: #d5d9e1;
+  --dg-royal-metal: #303743;
+  --dg-royal-warm: #9a5a16;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero {
+  border-color: #d5d9e1 !important;
+  background:
+    radial-gradient(ellipse at 82% 12%, rgb(180 83 9 / 8%), transparent 38%),
+    radial-gradient(ellipse at 12% 100%, rgb(100 116 139 / 8%), transparent 44%),
+    linear-gradient(135deg, #ffffff 0%, #f4f5f7 58%, #eef0f4 100%) !important;
+  box-shadow: 0 22px 60px -42px rgb(24 27 34 / 24%), inset 0 1px #ffffff !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero::before {
+  background:
+    linear-gradient(115deg, transparent 0 58%, rgb(24 27 34 / 2%) 58.1% 58.3%, transparent 58.4%),
+    repeating-linear-gradient(135deg, transparent 0 34px, rgb(24 27 34 / 2%) 35px, transparent 36px);
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero h1 {
+  color: #181b22 !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .text-gradient {
+  background: linear-gradient(105deg, #303743 0%, #596575 58%, #9a5a16 100%) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .featured-build-panel {
+  border-color: #d5d9e1 !important;
+  background: linear-gradient(155deg, #ffffff 0%, #f4f5f7 100%) !important;
+  box-shadow: 0 16px 40px -28px rgb(24 27 34 / 25%), inset 0 1px #ffffff !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .featured-build-art {
+  background: #e8ebf0;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .featured-build-copy,
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .featured-build-copy strong {
+  color: #181b22 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .featured-build-copy small {
+  color: #8a4b10 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .featured-build-copy > span {
+  color: #4b5563 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .featured-build-action,
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .text-primary-ink {
+  color: #8a4b10 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .border-y {
+  border-color: #d5d9e1 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .glow-primary {
+  box-shadow: 0 10px 24px -18px rgb(154 90 22 / 36%);
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card {
+  border-color: #d7dbe3 !important;
+  background: linear-gradient(155deg, #ffffff 0%, #f4f5f7 100%) !important;
+  color: #181b22 !important;
+  box-shadow: 0 18px 42px -32px rgb(24 27 34 / 24%), inset 0 1px #ffffff !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card:hover {
+  border-color: #b8874b !important;
+  box-shadow: 0 22px 48px -32px rgb(24 27 34 / 28%) !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card > .relative.flex.flex-1,
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card h2,
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card h3 {
+  color: #181b22 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card p,
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card .text-muted-foreground {
+  color: #505a68 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card .bg-secondary {
+  background: #eceff3 !important;
+  color: #414b59 !important;
+  border-color: #d9dee6 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card .bg-background\/50 {
+  background: #f0f2f5 !important;
+  border-color: #d7dbe3 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card .compare-select {
+  color: #505a68;
+  border-color: #cbd1db;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-card .build-artwork {
+  background: #e8ebf0;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .route-hero,
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-detail-hero,
+html[data-website-theme="royal-black"][data-color-mode="light"] .comparison-tray,
+html[data-website-theme="royal-black"][data-color-mode="light"] .comparison-dialog {
+  border-color: #d5d9e1 !important;
+  background: linear-gradient(150deg, #ffffff, #f2f4f7) !important;
+  color: #181b22 !important;
+  box-shadow: 0 18px 42px -30px rgb(24 27 34 / 24%) !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .route-hero h1,
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-detail-hero h1,
+html[data-website-theme="royal-black"][data-color-mode="light"] .mod-detail-hero h2 {
+  color: #181b22 !important;
+}
+
+html[data-website-theme="royal-black"][data-color-mode="light"] .comparison-open {
+  background: linear-gradient(115deg, #303743, #181b22) !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 639px) {
+  html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero {
+    padding: 1rem !important;
+  }
+}
+
