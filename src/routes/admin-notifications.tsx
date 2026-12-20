@@ -59,6 +59,7 @@ function AdminNotifications() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editBody, setEditBody] = useState("");
+  const [previewUser, setPreviewUser] = useState(false);
   useEffect(() => {
     if (view !== "automated" || editingId || sending) return;
     let active = true;
@@ -225,36 +226,77 @@ function AdminNotifications() {
         <legend className="sr-only">Notification management</legend>
         {/* Compose */}
         <div className="rounded-2xl border border-border bg-card/60 p-5">
-          <h2 className="mb-4 font-display text-lg font-bold">Compose</h2>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Title
-            </span>
-            <input
-              value={title}
-              disabled={uncertain || !!resource.error || loading}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={120}
-              aria-label="Notification title"
-              placeholder="e.g. New mod dropped!"
-              className="w-full rounded-md border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-primary"
-            />
-          </label>
-          <label className="mt-4 block">
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Message
-            </span>
-            <textarea
-              value={body}
-              disabled={uncertain || !!resource.error || loading}
-              onChange={(e) => setBody(e.target.value)}
-              rows={5}
-              maxLength={1000}
-              aria-label="Notification message"
-              placeholder="Write your announcement…"
-              className="w-full resize-y rounded-md border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-primary"
-            />
-          </label>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold">Compose</h2>
+            <button
+              type="button"
+              onClick={() => setPreviewUser((v) => !v)}
+              aria-pressed={previewUser}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                previewUser
+                  ? "border-primary bg-primary/15 text-primary-ink"
+                  : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {previewUser ? "Editing" : "Preview as User"}
+            </button>
+          </div>
+          {previewUser ? (
+            <div className="rounded-2xl border border-primary/40 bg-primary/5 p-5">
+              <div className="flex items-start gap-3">
+                <span
+                  className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-primary-foreground"
+                  style={{ background: "var(--gradient-primary)" }}
+                >
+                  <Bell className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-primary-ink">Dynamon Gamer 07</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-display text-lg font-bold text-foreground">
+                      {title.trim() || "Notification title preview"}
+                    </h3>
+                    <span className="shrink-0 text-xs text-muted-foreground">Just now</span>
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                    {body.trim() || "Your announcement message will appear here exactly as trainers see it."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Title
+                </span>
+                <input
+                  value={title}
+                  disabled={uncertain || !!resource.error || loading}
+                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={120}
+                  aria-label="Notification title"
+                  placeholder="e.g. New mod dropped!"
+                  className="w-full rounded-md border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+              </label>
+              <label className="mt-4 block">
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Message
+                </span>
+                <textarea
+                  value={body}
+                  disabled={uncertain || !!resource.error || loading}
+                  onChange={(e) => setBody(e.target.value)}
+                  rows={5}
+                  maxLength={1000}
+                  aria-label="Notification message"
+                  placeholder="Write your announcement…"
+                  className="w-full resize-y rounded-md border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+              </label>
+            </>
+          )}
           <div className="mt-5 flex justify-end">
             <button
               onClick={send}
@@ -379,7 +421,7 @@ function AdminNotifications() {
                         <button
                           onClick={() => remove(n.id)}
                           aria-label="Delete notification"
-                          className="press grid h-8 w-8 place-items-center rounded-lg border border-border text-muted-foreground hover:border-rose-400/50 hover:text-rose-400"
+                          className="press grid h-8 w-8 place-items-center rounded-lg border border-border text-muted-foreground hover:border-destructive/50 hover:text-destructive"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
