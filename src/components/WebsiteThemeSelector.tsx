@@ -150,10 +150,23 @@ export function WebsiteThemeSelector() {
 
 export function WebsiteColorModeToggle() {
   const { colorMode, setColorMode } = useWebsiteTheme();
+  const isDark = colorMode === "dark";
+  const Icon = isDark ? Moon : Sun;
+  const nextMode = isDark ? "light" : "dark";
+
   return (
-    <div className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-card/75 p-1" role="group" aria-label="Website color mode">
-      <button type="button" onClick={() => { playClick(); setColorMode("light"); }} aria-label="Use light mode" aria-pressed={colorMode === "light"} className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-semibold transition-colors ${colorMode === "light" ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Sun className="h-5 w-5" aria-hidden="true" /></button>
-      <button type="button" onClick={() => { playClick(); setColorMode("dark"); }} aria-label="Use dark mode" aria-pressed={colorMode === "dark"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${colorMode === "dark" ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Moon className="h-5 w-5" aria-hidden="true" /></button>
-    </div>
+    <button
+      type="button"
+      onClick={() => {
+        playClick();
+        setColorMode(nextMode);
+      }}
+      aria-label={`Switch to ${nextMode} mode`}
+      aria-pressed={isDark}
+      title={`Switch to ${nextMode} mode`}
+      className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card/75 text-foreground transition-colors hover:border-primary/45 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      <Icon className="h-5 w-5 text-primary-ink" aria-hidden="true" />
+    </button>
   );
 }
