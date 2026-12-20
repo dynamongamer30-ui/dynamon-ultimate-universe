@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Check, Palette } from "lucide-react";
+import { Check, Palette, Sun, Moon } from "lucide-react";
 import { WEBSITE_THEMES, isWebsiteTheme } from "@/lib/websiteThemes";
 import { useWebsiteTheme } from "@/hooks/useWebsiteTheme";
 import {
@@ -14,7 +14,7 @@ import { playClick } from "@/lib/sound";
 
 export function WebsiteThemeSelector() {
   const id = useId();
-  const { theme, config, setTheme } = useWebsiteTheme();
+  const { theme, colorMode, setColorMode, config, setTheme } = useWebsiteTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const enabledThemes = WEBSITE_THEMES.filter((option) =>
@@ -24,7 +24,7 @@ export function WebsiteThemeSelector() {
 
   return (
     <>
-      {/* Mobile (<768px): Thumb-zone BottomSheet trigger */}
+      <div className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-card/75 p-1" role="group" aria-label="Website color mode">\n        <button type="button" onClick={() => { playClick(); setColorMode("light"); }} aria-label="Use light mode" aria-pressed={colorMode === "light"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${colorMode === "light" ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Sun className="h-4 w-4" aria-hidden="true" /><span>Light</span></button>\n        <button type="button" onClick={() => { playClick(); setColorMode("dark"); }} aria-label="Use dark mode" aria-pressed={colorMode === "dark"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${colorMode === "dark" ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Moon className="h-4 w-4" aria-hidden="true" /><span>Dark</span></button>\n      </div>\n\n      {/* Mobile (<768px): Thumb-zone BottomSheet trigger */}
       <button
         type="button"
         onClick={() => {
