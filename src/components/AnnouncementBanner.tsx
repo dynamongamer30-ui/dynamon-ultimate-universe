@@ -19,9 +19,9 @@ export function AnnouncementBanner() {
   if (!announcement.enabled || !announcement.message || dismissed) return null;
   const tone =
     announcement.tone === "warning"
-      ? "from-amber-500/30 to-orange-500/20 border-amber-400/40 text-amber-100"
+      ? "from-[var(--warning)]/25 to-[var(--gold)]/15 border-[var(--warning)]/40 text-foreground"
       : announcement.tone === "success"
-        ? "from-emerald-500/25 to-teal-500/15 border-emerald-400/40 text-emerald-100"
+        ? "from-[var(--success)]/25 to-[var(--primary)]/15 border-[var(--success)]/40 text-foreground"
         : "from-primary/30 to-accent/20 border-primary/40 text-foreground";
 
   return (
