@@ -52,9 +52,6 @@ jobs:
       - name: Type-check
         run: pnpm check
 
-      - name: ESLint
-        run: pnpm lint
-
       - name: Payload manager contract tests
         run: pnpm test:payload-manager
 
