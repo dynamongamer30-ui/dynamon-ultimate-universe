@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import "./build-experience.css";
 import { motion } from "motion/react";
 
-import { Columns3, Download, Heart, Link2, LockOpen, MessageSquare, Star, TrendingUp, X } from "lucide-react";
+import { Columns3, Download, Heart, Link2, LockOpen, MessageSquare, TrendingUp, X } from "lucide-react";
 import type { Mod } from "@/lib/mods";
 import { formatCount, elementTheme } from "@/lib/mods";
 import { useAuth } from "@/hooks/useAuth";
@@ -361,15 +361,7 @@ export function ModCard({
         >
           {theme.label}
         </div>
-        <div className="mod-card-z-badge absolute right-4 top-4 z-20 flex items-center gap-1.5">
-          <span className="tabular-nums inline-flex items-center gap-1 rounded-lg border border-border/60 bg-background/80 px-2.5 py-1 text-xs font-bold backdrop-blur-md">
-            <Star className="h-3 w-3 fill-gold text-gold" />
-            {mod.baseRating.toFixed(1)}
-          </span>
-          <span className="tabular-nums rounded-lg border border-border/60 bg-background/80 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-primary-ink backdrop-blur-md">
-            v{mod.version}
-          </span>
-        </div>
+        <span className="mod-card-version tabular-nums">v{mod.version}</span>
         {featured && (
           <div className="mod-card-z-badge absolute bottom-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1 text-xs font-black uppercase tracking-[0.18em] text-primary-foreground shadow-sm">
             <TrendingUp className="h-3 w-3" /> {badge}
