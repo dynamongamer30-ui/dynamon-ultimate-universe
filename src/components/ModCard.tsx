@@ -337,10 +337,6 @@ export function ModCard({
           }
         }}
       >
-        <div
-          className="absolute inset-0 z-10 opacity-30 mix-blend-overlay transition-opacity duration-300 group-hover:opacity-55"
-          style={{ background: theme.gradient }}
-        />
         <img
           src={mod.image}
           alt={mod.name}
