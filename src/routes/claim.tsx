@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageShell } from "@/components/PageShell";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import confetti from "canvas-confetti";
 import { playClick } from "@/lib/sound";
 import { resolveDailyKeyClaimId } from "@/lib/dailyKeyClaim";
 
@@ -172,6 +173,23 @@ function ClaimSession({
         setResult({ kind: "error", message: messages[res.error || ""] || uncertainMessage });
         return;
       }
+      const burstReward = () => {
+        if (reducedMotion) return;
+        const styles = getComputedStyle(document.documentElement);
+        const colors = [
+          styles.getPropertyValue("--primary").trim(),
+          styles.getPropertyValue("--gold").trim(),
+          styles.getPropertyValue("--success").trim(),
+          styles.getPropertyValue("--primary-ink").trim(),
+        ].filter(Boolean);
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.62 },
+          colors,
+        });
+      };
+
       if (kind === "trainer_level") {
         if (!Number.isInteger(res.level) || res.level! < 1) throw new Error("unconfirmed");
         if (res.reward_kind === "phoenix_pass") {
@@ -192,6 +210,7 @@ function ClaimSession({
           });
         } else throw new Error("unconfirmed");
         playClick();
+        burstReward();
         return;
       }
 
@@ -199,6 +218,7 @@ function ClaimSession({
         if (typeof res.expires_at !== "string" || !Number.isFinite(Date.parse(res.expires_at)))
           throw new Error("unconfirmed");
         playClick();
+        burstReward();
         setResult({ kind: "pass", expiresAt: res.expires_at || "", title: "Phoenix Pass" });
         return;
       }
@@ -206,6 +226,7 @@ function ClaimSession({
       if (kind === "daily_key") {
         if (typeof res.key !== "string" || !res.key.trim()) throw new Error("unconfirmed");
         playClick();
+        burstReward();
         setResult({ kind: "key", key: res.key, title: "Daily Key" });
         return;
       }
@@ -221,7 +242,7 @@ function ClaimSession({
     <PageShell>
       <header
         aria-labelledby="claim-title"
-        className="route-hero edge-light rounded-2xl glass p-8 text-center sm:p-12"
+        className="route-hero edge-light rounded-3xl glass p-8 text-center sm:p-12"
       >
         <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary-ink">
           <Gift className="h-3.5 w-3.5" /> Claim
@@ -238,14 +259,14 @@ function ClaimSession({
 
       <div className="mx-auto mt-8 max-w-md">
         {!signedIn ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card/30 p-8 text-center text-muted-foreground">
+          <div className="surface-l1 edge-light rounded-3xl border border-dashed border-border p-8 text-center text-muted-foreground">
             <Link to="/auth" className="font-semibold text-primary-ink hover:underline">
               Sign in
             </Link>{" "}
             to claim this.
           </div>
         ) : !kind || (kind !== "trainer_level" && !ref) ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card/30 p-8 text-center text-muted-foreground">
+          <div className="surface-l1 edge-light rounded-3xl border border-dashed border-border p-8 text-center text-muted-foreground">
             Nothing to claim here — open this page from a reward notification.
           </div>
         ) : result?.kind === "key" ? (
@@ -253,22 +274,22 @@ function ClaimSession({
             initial={reducedMotion ? false : { opacity: 0, y: 10 }}
             transition={reducedMotion ? { duration: 0 } : undefined}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-primary/40 bg-primary/5 p-6 text-center"
+            className="surface-l1 edge-light rounded-2xl border border-primary/40 bg-primary/5 p-6 text-center"
           >
             <PartyPopper className="mx-auto h-8 w-8 text-primary-ink" />
             <p className="mt-3 font-display text-lg font-bold">{result.title}</p>
             <div className="mt-4 flex items-center gap-2">
-              <code className="min-w-0 flex-1 select-all break-all rounded-lg border border-border bg-background/60 px-3 py-3 text-center font-mono text-sm font-bold tracking-wider">
+              <code className="min-w-0 flex-1 select-all break-all rounded-xl border border-border bg-background/60 px-3 py-3 text-center font-mono text-sm font-bold tracking-wider">
                 {result.key}
               </code>
               <button
                 type="button"
                 onClick={() => copy(result.key)}
                 aria-label="Copy reward key"
-                className="touch-target press grid shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
+                className="touch-target press grid shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition hover:border-border-strong hover:text-foreground"
               >
                 {copied ? (
-                  <Check className="h-4 w-4 text-emerald-400" />
+                  <Check className="h-4 w-4 text-[var(--success)]" />
                 ) : (
                   <Copy className="h-4 w-4" />
                 )}
@@ -288,9 +309,9 @@ function ClaimSession({
             initial={reducedMotion ? false : { opacity: 0, y: 10 }}
             transition={reducedMotion ? { duration: 0 } : undefined}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-amber-400/40 bg-amber-500/5 p-6 text-center"
+            className="surface-l1 edge-light rounded-2xl border border-[var(--gold)]/40 bg-[var(--gold)]/10 p-6 text-center"
           >
-            <Feather className="mx-auto h-8 w-8 text-amber-300" />
+            <Feather className="mx-auto h-8 w-8 text-[var(--gold)]" />
             <p className="mt-3 font-display text-lg font-bold">{result.title} claimed 🔥</p>
             <p className="mt-2 text-sm text-muted-foreground">
               {result.expiresAt
@@ -301,7 +322,8 @@ function ClaimSession({
             <Link
               to="/mods"
               onMouseDown={playClick}
-              className="press mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-amber-950 transition hover:brightness-110"
+              className="press mt-4 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-primary-foreground glow-primary transition hover:brightness-110"
+              style={{ background: "var(--gradient-primary)" }}
             >
               Pick a mod
             </Link>
@@ -309,20 +331,20 @@ function ClaimSession({
         ) : result?.kind === "error" ? (
           <div
             role="alert"
-            className="flex flex-col items-center gap-5 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-center"
+            className="surface-l1 edge-light flex flex-col items-center gap-5 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-center"
           >
             <p className="w-full text-sm leading-relaxed text-destructive">{result.message}</p>
             <Link
               to="/rewards"
-              className="touch-target inline-flex max-w-full items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-card/60"
+              className="touch-target press inline-flex max-w-full items-center justify-center rounded-xl border border-border bg-card/80 px-4 py-2 text-sm font-semibold transition-colors hover:border-border-strong hover:bg-card"
             >
               Check Rewards
             </Link>
           </div>
         ) : (
-          <div className="rounded-2xl border border-border bg-card/40 p-6 text-center">
+          <div className="surface-l1 edge-light rounded-2xl border border-border/80 p-6 text-center">
             {kind === "trainer_level" && <Trophy className="mx-auto h-8 w-8 text-primary-ink" />}
-            {kind === "phoenix_pass" && <Feather className="mx-auto h-8 w-8 text-amber-300" />}
+            {kind === "phoenix_pass" && <Feather className="mx-auto h-8 w-8 text-[var(--gold)]" />}
             {kind === "daily_key" && <KeyRound className="mx-auto h-8 w-8 text-primary-ink" />}
             <p className="mt-3 text-sm text-muted-foreground">
               {kind === "trainer_level"
@@ -334,7 +356,8 @@ function ClaimSession({
               onClick={claim}
               disabled={busy}
               aria-busy={busy}
-              className="touch-target press animate-pulse-glow mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition hover:brightness-110 disabled:opacity-60"
+              className="touch-target press animate-pulse-glow mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-primary-foreground glow-primary transition hover:brightness-110 disabled:opacity-60"
+              style={{ background: "var(--gradient-primary)" }}
             >
               {busy ? (
                 <>
