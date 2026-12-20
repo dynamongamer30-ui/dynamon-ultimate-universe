@@ -12,7 +12,6 @@ import {
   Trophy,
   Shield,
   Bell,
-  Gift,
   KeyRound,
   Compass,
   Volume2,
@@ -52,6 +51,8 @@ const nav = [
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState("");
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -64,9 +65,13 @@ export function Header() {
   const { streak } = useGamification();
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
+  const exploreButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => subscribeToFeedbackPreference(setFeedbackPref), []);
   useEffect(() => {
     setOpen(false);
+    setExploreOpen(false);
+    setAccountOpen(false);
     setSearchOpen(false);
     setQ("");
     setScrollProgress(0);
@@ -91,6 +96,12 @@ export function Header() {
     };
   }, [reducedMotion, pathname]);
   useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [open]);
+  useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (event.target instanceof Element && event.target.closest("#feedback-preferences-panel"))
@@ -101,11 +112,17 @@ export function Header() {
       } else if (open) {
         setOpen(false);
         mobileButtonRef.current?.focus();
+      } else if (exploreOpen) {
+        setExploreOpen(false);
+        exploreButtonRef.current?.focus();
+      } else if (accountOpen) {
+        setAccountOpen(false);
+        accountButtonRef.current?.focus();
       }
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [searchOpen, open]);
+  }, [searchOpen, open, exploreOpen, accountOpen]);
 
   const { branding, mods } = useSiteSettings();
   const results = q.trim()
@@ -134,20 +151,20 @@ export function Header() {
             to="/"
             onMouseDown={playClick}
             aria-label="Dynamon Universe home"
-            className="royal-brand flex min-w-0 shrink items-center gap-2 rounded-2xl"
+            className="royal-brand flex min-w-0 items-center gap-2.5 rounded-2xl"
           >
             <img
               src={brandLogo}
               alt=""
               width={56}
               height={56}
-              className="h-8 w-8 shrink-0 rounded-xl border border-border/80 object-cover shadow-sm min-[375px]:h-9 min-[375px]:w-9 sm:h-11 sm:w-11 lg:h-[50px] lg:w-[50px]"
+              className="h-9 w-9 shrink-0 rounded-xl border border-border/80 object-cover shadow-sm sm:h-11 sm:w-11 lg:h-[50px] lg:w-[50px]"
               onError={(event) => {
                 if (event.currentTarget.getAttribute("src") !== "/dynamon-gamer-avatar.png")
                   event.currentTarget.src = "/dynamon-gamer-avatar.png";
               }}
             />
-            <span className="block min-w-0 max-w-[7.5rem] truncate whitespace-nowrap font-display text-[13px] font-bold leading-tight tracking-tight min-[375px]:max-w-[9rem] min-[375px]:text-sm sm:max-w-44 sm:text-base lg:max-w-48 lg:text-lg">
+            <span className="min-w-0 max-w-[6.25rem] truncate whitespace-nowrap font-display text-[13.5px] font-bold leading-tight tracking-tight sm:max-w-44 sm:text-base lg:max-w-48 lg:text-lg">
               {branding.siteName}
             </span>
           </Link>
@@ -156,18 +173,24 @@ export function Header() {
             aria-label="Primary navigation"
             className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-1 lg:flex"
           >
-            {nav.map((n) => (
-              <Link
-                key={n.to}
-                to={n.to}
-                onMouseDown={playClick}
-                className="royal-nav-link touch-target relative whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium text-muted-foreground transition-[color,background-color,box-shadow] hover:bg-secondary/70 hover:text-foreground [&.active]:text-foreground xl:px-4"
-                activeProps={{ className: "active" }}
-                activeOptions={{ exact: n.to === "/" }}
-              >
+            {nav.slice(0, 3).map((n) => (
+              <Link key={n.to} to={n.to} onMouseDown={playClick}
+                className="royal-nav-link touch-target relative whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:text-foreground xl:px-4"
+                activeProps={{ className: "active" }} activeOptions={{ exact: n.to === "/" }}>
                 {n.label}
               </Link>
             ))}
+            <div className="relative">
+              <button ref={exploreButtonRef} type="button" onClick={() => { setExploreOpen(v => !v); setAccountOpen(false); }}
+                aria-expanded={exploreOpen} aria-controls="desktop-explore-panel"
+                className="royal-nav-link touch-target rounded-xl px-3.5 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary/70 hover:text-foreground">
+                Explore <Compass className="ml-1 inline h-3.5 w-3.5" />
+              </button>
+              {exploreOpen && <div id="desktop-explore-panel" className="absolute left-0 top-full z-50 mt-2 grid min-w-48 gap-1 rounded-2xl border border-border bg-popover p-2 shadow-xl">
+                {nav.slice(3).map(n => <Link key={n.to} to={n.to} onClick={() => setExploreOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">{n.label}</Link>)}
+                <Link to="/help" onClick={() => setExploreOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Help & Guide</Link>
+              </div>}
+            </div>
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -222,23 +245,29 @@ export function Header() {
               <Search className="h-[18px] w-[18px]" />
             </button>
 
-            <Link
-              to={user ? "/profile" : "/auth"}
-              aria-label={user ? "Profile" : "Sign in"}
-              className={`account-trigger hidden sm:grid shrink-0 place-items-center overflow-hidden rounded-xl transition-transform hover:scale-[1.03] ${
-                user
-                  ? `dual-ring-halo-sm rounded-full ${streak.current >= 7 ? "state-gold" : ""}`
-                  : "border border-border bg-card/80 text-foreground hover:border-primary/45"
-              }`}
-            >
-              <span className="dual-ring-inner grid h-full w-full place-items-center overflow-hidden">
-                {user && avatarUrl ? (
-                  <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <UserIcon className="h-5 w-5" />
-                )}
-              </span>
-            </Link>
+            {user && <NotificationBell />}
+            <div className="relative hidden sm:block">
+              <button ref={accountButtonRef} type="button" onClick={() => { setAccountOpen(v => !v); setExploreOpen(false); }}
+                aria-label="Open account menu" aria-expanded={accountOpen} aria-controls="account-command-menu"
+                className={`account-trigger grid shrink-0 place-items-center overflow-hidden rounded-xl transition-transform hover:scale-[1.03] ${user ? `dual-ring-halo-sm rounded-full ${streak.current >= 7 ? "state-gold" : ""}` : "border border-border bg-card/80 text-foreground hover:border-primary/45"}`}>
+                <span className="dual-ring-inner grid h-full w-full place-items-center overflow-hidden">
+                  {user && avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : <UserIcon className="h-5 w-5" />}
+                </span>
+              </button>
+              {accountOpen && <div id="account-command-menu" className="absolute right-0 top-full z-50 mt-2 grid min-w-56 gap-1 rounded-2xl border border-border bg-popover p-2 shadow-xl">
+                {user ? <>
+                  <div className="border-b border-border px-3 py-2 text-xs text-muted-foreground">{user.email || "Trainer"}</div>
+                  <div className="flex flex-wrap gap-2 px-3 py-2"><LevelBadge compact />{streak.current > 0 && <StreakBadge compact />}</div>
+                  <Link to="/profile" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Profile</Link>
+                  <Link to="/favorites" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Favorites</Link>
+                  <Link to="/achievements" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Achievements</Link>
+                  <Link to="/notifications" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Notifications</Link>
+                  <button onClick={() => { setAccountOpen(false); window.dispatchEvent(new Event(OPEN_UPDATE_PREFERENCES)); }} className="rounded-xl px-3 py-2 text-left text-sm hover:bg-secondary">Update preferences</button>
+                  {profile?.is_owner && <><Link to="/admin" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Owner dashboard</Link><Link to="/admin-keys" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Key system</Link><Link to="/admin-control" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Control panel</Link><Link to="/admin-notifications" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Send notifications</Link></>}
+                  <button onClick={async () => { setAccountOpen(false); await signOut(); }} className="rounded-xl px-3 py-2 text-left text-sm hover:bg-secondary"><LogOut className="mr-2 inline h-4 w-4" />Sign out</button>
+                </> : <Link to="/auth" onClick={() => setAccountOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Sign in</Link>}
+              </div>}
+            </div>
 
             <button
               onClick={() => {
@@ -246,7 +275,7 @@ export function Header() {
                 setSearchOpen(false);
                 playClick();
               }}
-              className="header-control touch-target grid place-items-center rounded-xl border border-border"
+              className="header-control touch-target grid place-items-center rounded-xl border border-border lg:hidden"
               aria-label={open ? "Close menu" : "Open menu"}
               ref={mobileButtonRef}
               aria-expanded={open}
@@ -391,6 +420,7 @@ export function Header() {
           )}
         </AnimatePresence>
 
+        {open && <button type="button" aria-label="Close navigation menu" onClick={() => { setOpen(false); mobileButtonRef.current?.focus(); }} className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px] lg:hidden" />}
         {open && (
           <motion.div
             id="mobile-navigation"
@@ -399,7 +429,7 @@ export function Header() {
             transition={reducedMotion ? { duration: 0 } : { duration: 0.18 }}
             role="navigation"
             aria-label="Mobile navigation"
-            className="royal-menu max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain border-t border-border bg-background pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+            className="royal-menu fixed inset-x-0 top-[5rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t border-border bg-background pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl lg:hidden"
           >
             <div className="royal-menu-inner flex flex-col gap-1 px-4 py-3 sm:px-6">
               {user && (
@@ -572,29 +602,7 @@ export function Header() {
           </div>
         )}
       </header>
-      {user && (
-        <div
-          aria-label="Trainer progress"
-          className="relative site-chrome hidden border-b border-border/50 bg-background sm:block"
-        >
-          <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-sm sm:gap-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <LevelBadge compact />
-              {streak.current > 0 && <StreakBadge compact />}
-            </div>
-            <div className="grid shrink-0 grid-cols-[repeat(3,44px)] items-center gap-1 sm:gap-2">
-              <NotificationBell />
-              <Link
-                to="/rewards"
-                className="touch-target col-span-2 inline-flex w-full items-center justify-center gap-2 rounded-lg text-muted-foreground hover:text-foreground"
-              >
-                <Gift className="h-4 w-4" />
-                Rewards
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
+
       <GlobalCommandPalette />
     </>
   );
