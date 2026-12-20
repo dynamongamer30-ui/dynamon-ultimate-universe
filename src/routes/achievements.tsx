@@ -22,8 +22,8 @@ function AchievementsPage() {
   const { user } = useAuth();
   return (
     <PageShell>
-      <header className="edge-light rounded-2xl glass p-8 sm:p-12">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-amber-300">
+      <header className="route-hero edge-light rounded-3xl glass p-8 sm:p-12">
+        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[var(--gold)]">
           <Trophy className="h-3.5 w-3.5" /> Progression
         </p>
         <h1 className="mt-3 break-words font-display text-[clamp(1.5rem,7vw,2.25rem)] font-black uppercase tracking-tight sm:text-5xl">
@@ -35,7 +35,9 @@ function AchievementsPage() {
       </header>
 
       {!user ? (
-        <p className="mt-10 text-center text-muted-foreground">Sign in to track your progress.</p>
+        <div className="surface-l1 edge-light mt-10 rounded-3xl border border-dashed border-border p-10 text-center text-muted-foreground">
+          Sign in to track your progress.
+        </div>
       ) : (
         <>
           <section className="mt-8 grid gap-4 md:grid-cols-2">
