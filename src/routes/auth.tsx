@@ -124,7 +124,7 @@ function AuthPage() {
           initial={reducedMotion ? false : { opacity: 0, y: 20 }}
           transition={reducedMotion ? { duration: 0 } : undefined}
           animate={{ opacity: 1, y: 0 }}
-          className="relative min-w-0 overflow-hidden edge-light rounded-2xl glass p-5 shadow-elev sm:p-8 lg:col-start-2 lg:row-start-1 lg:row-span-2"
+          className="relative min-w-0 overflow-hidden edge-light rounded-3xl glass p-5 shadow-elev sm:p-8 lg:col-start-2 lg:row-start-1 lg:row-span-2"
         >
           <div
             role="list"
@@ -154,7 +154,7 @@ function AuthPage() {
 
         <aside
           aria-labelledby="account-benefits-title"
-          className="min-w-0 rounded-2xl border border-border/70 bg-card/35 p-5 sm:p-6 lg:col-start-1 lg:row-start-2"
+          className="surface-l1 edge-light min-w-0 rounded-2xl border border-border/80 p-5 sm:p-6 lg:col-start-1 lg:row-start-2"
         >
           <h2
             id="account-benefits-title"
@@ -214,7 +214,7 @@ function CredentialsStep({ busy, onGoogle }: { busy: boolean; onGoogle: () => vo
       <button
         onClick={onGoogle}
         disabled={busy}
-        className="touch-target mt-4 flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-card/60 px-4 py-3 text-sm font-semibold transition-colors hover:bg-card disabled:opacity-60"
+        className="touch-target press mt-4 flex w-full items-center justify-center gap-3 rounded-xl border border-border/80 bg-card/70 px-4 py-3 text-sm font-semibold transition-colors hover:border-border-strong hover:bg-card disabled:opacity-60"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
         Continue with Google
@@ -340,6 +340,33 @@ function ProfileStep({ profile, onDone }: { profile: Profile | null; onDone: () 
         <p className="mt-1 text-sm text-muted-foreground">
           One last step. Every field below is required before you can continue.
         </p>
+        <div
+          aria-label="Profile completion progress"
+          className="mt-4 grid grid-cols-3 gap-2 text-[11px] font-bold uppercase tracking-wider"
+        >
+          {[
+            { label: "1. Handle", done: usernameStatus === "ok" },
+            { label: "2. Identity", done: displayName.trim().length > 0 && gender !== null },
+            { label: "3. Avatar", done: avatarId !== null },
+          ].map((step) => (
+            <div
+              key={step.label}
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition-colors ${
+                step.done
+                  ? "border-[var(--success)]/45 bg-[var(--success)]/12 text-[var(--success)]"
+                  : "border-border/70 bg-card/50 text-muted-foreground"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  step.done ? "bg-[var(--success)]" : "bg-muted-foreground/50"
+                }`}
+              />
+              <span className="truncate">{step.label}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       <fieldset disabled={busy} className="min-w-0 space-y-5">
@@ -353,7 +380,7 @@ function ProfileStep({ profile, onDone }: { profile: Profile | null; onDone: () 
                 placeholder="ember_master"
                 maxLength={24}
                 required
-                className="w-full rounded-xl border border-border bg-background/60 py-3 pl-10 pr-20 text-sm outline-none focus:border-primary"
+                className="w-full rounded-xl border border-border bg-background/60 py-3 pl-10 pr-20 text-sm outline-none transition-colors focus:border-primary"
               />
               <UsernameBadge status={usernameStatus} />
             </div>
@@ -368,14 +395,14 @@ function ProfileStep({ profile, onDone }: { profile: Profile | null; onDone: () 
                 placeholder="Ember Master"
                 maxLength={40}
                 required
-                className="w-full rounded-xl border border-border bg-background/60 py-3 pl-10 pr-3 text-sm outline-none focus:border-primary"
+                className="w-full rounded-xl border border-border bg-background/60 py-3 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary"
               />
             </div>
           </Field>
         </div>
 
         {usernameStatus === "error" && (
-          <p role="alert" className="text-sm text-rose-300">
+          <p role="alert" className="text-sm text-[var(--destructive)]">
             Could not check this username.{" "}
             <button type="button" onClick={availability.retry} className="touch-target underline">
               Retry username check
@@ -398,10 +425,10 @@ function ProfileStep({ profile, onDone }: { profile: Profile | null; onDone: () 
                   playSoft();
                 }}
                 aria-pressed={gender === g}
-                className={`touch-target rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize transition-colors ${
+                className={`touch-target press rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize transition-colors ${
                   gender === g
                     ? "border-primary/50 bg-primary/10 text-primary-ink"
-                    : "border-border bg-card/60 text-muted-foreground hover:text-foreground"
+                    : "border-border bg-card/60 text-muted-foreground hover:border-border-strong hover:text-foreground"
                 }`}
               >
                 {g}
@@ -431,14 +458,14 @@ function ProfileStep({ profile, onDone }: { profile: Profile | null; onDone: () 
           disabled={busy || !availability.canSubmit}
           onMouseDown={playClick}
           aria-busy={busy}
-          className="touch-target inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-primary-foreground glow-primary transition-transform hover:scale-[1.01] disabled:opacity-60"
+          className="touch-target press inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-primary-foreground glow-primary transition-[filter,transform] hover:brightness-110 disabled:opacity-60"
           style={{ background: "var(--gradient-primary)" }}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
           Save and continue
         </button>
         {saveError && (
-          <p role="alert" className="text-sm text-rose-300">
+          <p role="alert" className="text-sm text-[var(--destructive)]">
             Could not save your profile. Your details are still here. Please try again.
           </p>
         )}
@@ -477,10 +504,10 @@ function UsernameBadge({ status }: { status: UsernameStatus }) {
   if (status === "idle") return null;
   const map = {
     checking: { text: "checking…", c: "text-muted-foreground" },
-    ok: { text: "available", c: "text-emerald-400" },
-    taken: { text: "taken", c: "text-rose-400" },
-    invalid: { text: "invalid", c: "text-amber-400" },
-    error: { text: "unverified", c: "text-rose-400" },
+    ok: { text: "available", c: "text-[var(--success)]" },
+    taken: { text: "taken", c: "text-[var(--destructive)]" },
+    invalid: { text: "invalid", c: "text-[var(--warning)]" },
+    error: { text: "unverified", c: "text-[var(--destructive)]" },
   } as const;
   const entry = map[status];
   return (
