@@ -5,6 +5,7 @@ import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { PageShell } from "@/components/PageShell";
+import { AdminCommandPalette } from "@/components/AdminCommandPalette";
 
 const RETURN_KEY = "owner_gate_return_to";
 
@@ -94,7 +95,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
             Continue with Google
           </button>
           {err && (
-            <p className="mt-4 inline-flex items-center gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <p className="mt-4 inline-flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               <AlertTriangle className="h-3.5 w-3.5" /> {err}
             </p>
           )}
@@ -106,8 +107,8 @@ export function OwnerGate({ children }: { children: ReactNode }) {
   if (!profile?.is_owner) {
     return (
       <PageShell>
-        <div className="mx-auto max-w-md rounded-3xl glass p-8 text-center">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-rose-500/20 text-rose-300">
+        <div className="surface-l1 edge-light mx-auto max-w-md rounded-3xl border border-border/80 p-8 text-center">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-destructive/15 text-destructive">
             <AlertTriangle className="h-7 w-7" />
           </div>
           <h1 className="mt-5 font-display text-2xl font-extrabold">Not authorized</h1>
@@ -120,7 +121,12 @@ export function OwnerGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <AdminCommandPalette />
+      {children}
+    </>
+  );
 }
 
 function GoogleIcon() {
