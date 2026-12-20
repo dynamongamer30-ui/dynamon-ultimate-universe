@@ -106,7 +106,7 @@ function AccountAchievements() {
                 initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={reducedMotion ? { duration: 0 } : { delay: i * 0.03 }}
-                className={`relative min-w-0 overflow-hidden rounded-3xl border p-5 ${owned ? "border-amber-400/40 bg-amber-500/5" : "border-border bg-card/40"}`}
+                className={`surface-l1 edge-light relative min-w-0 overflow-hidden rounded-3xl border p-5 ${owned ? "border-[var(--gold)]/40 bg-[var(--gold)]/10" : "border-border/80"}`}
               >
                 <div
                   className={`absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br ${style} ${owned ? "opacity-30" : "opacity-5"} blur-2xl`}
@@ -142,7 +142,7 @@ function AccountAchievements() {
                         : "Checking…"}
                 </p>
                 <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1 text-amber-300">
+                  <span className="inline-flex items-center gap-1 text-[var(--gold)]">
                     <Zap className="h-3 w-3" /> +{a.xp_reward} XP
                   </span>
                   <span className="min-w-0 break-all uppercase tracking-widest text-muted-foreground">
