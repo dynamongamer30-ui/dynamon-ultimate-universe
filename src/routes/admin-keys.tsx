@@ -361,12 +361,12 @@ function KeysPanel() {
           <StatTile
             label="Active"
             value={loading || loadError ? null : stats.active}
-            icon={<ShieldCheck className="h-4 w-4 text-green-400" />}
+            icon={<ShieldCheck className="h-4 w-4 text-[var(--success)]" />}
           />
           <StatTile
             label="Expired"
             value={loading || loadError ? null : stats.expired}
-            icon={<Clock className="h-4 w-4 text-amber-400" />}
+            icon={<Clock className="h-4 w-4 text-[var(--warning)]" />}
           />
           <StatTile
             label="Activated"
@@ -376,7 +376,7 @@ function KeysPanel() {
           <StatTile
             label="Revoked"
             value={loading || loadError ? null : stats.revoked}
-            icon={<Ban className="h-4 w-4 text-red-400" />}
+            icon={<Ban className="h-4 w-4 text-destructive" />}
           />
         </div>
 
@@ -442,7 +442,7 @@ function KeysPanel() {
                 <button
                   onClick={bulkRevoke}
                   disabled={bulkBusy}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-400/10 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--warning)]/40 px-3 py-1.5 text-xs font-semibold text-[var(--warning)] hover:bg-[var(--warning)]/10 disabled:opacity-50"
                 >
                   {bulkBusy ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -454,7 +454,7 @@ function KeysPanel() {
                 <button
                   onClick={bulkDelete}
                   disabled={bulkBusy}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-400/40 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-400/10 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
                 >
                   {bulkBusy ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -639,12 +639,12 @@ function useKeyActions(k: ValidKey) {
   const isExpired = isKeyExpired(k, now);
   const status: { label: string; cls: string } =
     k.status === "revoked"
-      ? { label: "Revoked", cls: "border-red-400/40 text-red-300" }
+      ? { label: "Revoked", cls: "border-destructive/40 text-destructive" }
       : isExpired
-        ? { label: "Expired", cls: "border-amber-400/40 text-amber-300" }
+        ? { label: "Expired", cls: "border-[var(--warning)]/40 text-[var(--warning)]" }
         : k.activated
           ? { label: "Activated", cls: "border-primary/40 text-primary-ink" }
-          : { label: "Active", cls: "border-green-400/40 text-green-300" };
+          : { label: "Active", cls: "border-[var(--success)]/40 text-[var(--success)]" };
 
   return { busy, copy, doExtend, doExtendCustom, doRevoke, doDelete, doRepair, status };
 }
@@ -825,7 +825,7 @@ function Countdown({ unixSec, pending = false }: { unixSec: number; pending?: bo
   if (pending) return <span className="text-muted-foreground">Starts at first login</span>;
   if (unixSec === 0) return <span className="text-primary-ink">Lifetime</span>;
   const diff = unixSec - now;
-  if (diff <= 0) return <span className="text-amber-400">Expired</span>;
+  if (diff <= 0) return <span className="text-[var(--warning)]">Expired</span>;
   const h = Math.floor(diff / 3600);
   const m = Math.floor((diff % 3600) / 60);
   const s = diff % 60;
