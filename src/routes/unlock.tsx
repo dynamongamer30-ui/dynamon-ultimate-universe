@@ -157,7 +157,7 @@ function EmberField() {
     const colors = new MutationObserver(readColors);
     colors.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["style", "data-website-theme"],
+      attributeFilter: ["style", "data-website-theme", "data-color-mode"],
     });
     const draw = () => {
       raf = 0;
@@ -213,9 +213,39 @@ function ProgressRing({ pct }: { pct: number }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const offset = c - (pct / 100) * c;
+  const isComplete = pct >= 100;
+  const isRunning = pct > 0 && pct < 100;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+    <div
+      className={`relative shrink-0 rounded-full transition-all duration-300 ${
+        isComplete
+          ? "dual-ring-halo state-gold seal-pop-3d"
+          : isRunning
+            ? "dual-ring-halo state-pulse"
+            : ""
+      }`}
+      style={{ width: size, height: size }}
+    >
+      <div className="dual-ring-inner relative h-full w-full">
+      {!reducedMotion && (isRunning || isComplete) && (
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 rounded-full"
+          initial={{ opacity: 0.25, scale: 0.96 }}
+          animate={
+            isComplete
+              ? { opacity: [0.35, 0.7, 0.45], scale: [1, 1.06, 1.02] }
+              : { opacity: [0.18, 0.45, 0.18], scale: [0.97, 1.04, 0.97] }
+          }
+          transition={{ duration: isComplete ? 1.8 : 1.4, repeat: Infinity, ease: "easeInOut" }}
+          style={{
+            background: isComplete
+              ? "radial-gradient(circle, color-mix(in srgb, var(--success) 26%, transparent), transparent 70%)"
+              : "radial-gradient(circle, color-mix(in srgb, var(--primary) 24%, transparent), transparent 70%)",
+          }}
+        />
+      )}
+      <svg width={size} height={size} className="relative -rotate-90">
         <defs>
           <linearGradient id="unlockRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="var(--primary)" />
@@ -241,7 +271,9 @@ function ProgressRing({ pct }: { pct: number }) {
           strokeDashoffset={offset}
           strokeLinecap="round"
           style={{
-            filter: "drop-shadow(0 0 10px oklch(0.54 0.22 296 / 55%))",
+            filter: isComplete
+              ? "drop-shadow(0 0 14px color-mix(in srgb, var(--success) 65%, transparent))"
+              : "drop-shadow(0 0 10px color-mix(in srgb, var(--primary) 55%, transparent))",
             transition: reducedMotion
               ? "none"
               : "stroke-dashoffset 450ms cubic-bezier(0.4,0,0.2,1)",
@@ -250,9 +282,10 @@ function ProgressRing({ pct }: { pct: number }) {
       </svg>
       <div
         className="absolute inset-0 grid place-items-center font-display text-base font-bold"
-        style={{ color: "var(--gold)" }}
+        style={{ color: isComplete ? "var(--success)" : "var(--gold)" }}
       >
         {Math.round(pct)}%
+      </div>
       </div>
     </div>
   );
@@ -282,7 +315,7 @@ function StatusIcon({ status }: { status: StageStatus }) {
             reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 15 }
           }
         >
-          <Check className="h-4 w-4" style={{ color: "#4ade80" }} />
+          <Check className="h-4 w-4" style={{ color: "var(--success)" }} />
         </motion.span>
       )}
       {status === "error" && (
@@ -292,7 +325,7 @@ function StatusIcon({ status }: { status: StageStatus }) {
           transition={reducedMotion ? { duration: 0 } : undefined}
           animate={{ opacity: 1, scale: 1 }}
         >
-          <X className="h-4 w-4" style={{ color: "#f87171" }} />
+          <X className="h-4 w-4" style={{ color: "var(--destructive)" }} />
         </motion.span>
       )}
       {status === "pending" && (
@@ -497,11 +530,16 @@ function UnlockPage() {
       playUnlock();
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!reduced) {
+        const rootStyles = getComputedStyle(document.documentElement);
+        const cPrimary = rootStyles.getPropertyValue("--primary").trim();
+        const cGold = rootStyles.getPropertyValue("--gold").trim();
+        const cInk = rootStyles.getPropertyValue("--primary-ink").trim();
+        const cFg = rootStyles.getPropertyValue("--foreground").trim();
         confetti({
           particleCount: 140,
           spread: 80,
           origin: { y: 0.6 },
-          colors: ["#a86ee6", "#e0b45a", "#c9a4ee", "#ffffff"],
+          colors: [cPrimary, cGold, cInk, cFg].filter(Boolean),
         });
       }
       setTimeout(() => {
@@ -572,10 +610,10 @@ function UnlockPage() {
           initial={reducedMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reducedMotion ? { duration: 0 } : { duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full rounded-2xl border p-6 shadow-elev backdrop-blur-xl sm:p-8"
+          className={`edge-light w-full rounded-3xl border p-6 shadow-elev backdrop-blur-xl sm:p-8 ${fatalError && !reducedMotion ? "ritual-shake" : ""}`}
           style={{
-            borderColor: "var(--border)",
-            background: "color-mix(in oklch, var(--card) 88%, transparent)",
+            borderColor: fatalError ? "color-mix(in srgb, var(--destructive) 55%, var(--border))" : "var(--border)",
+            background: "color-mix(in srgb, var(--card) 88%, transparent)",
           }}
         >
           {/* Top progress bar */}
@@ -587,7 +625,7 @@ function UnlockPage() {
               className="h-full rounded-full"
               style={{
                 background: "linear-gradient(90deg, var(--primary), var(--gold))",
-                boxShadow: "0 0 18px oklch(0.54 0.22 296 / 50%)",
+                boxShadow: "0 0 18px color-mix(in srgb, var(--primary) 50%, transparent)",
               }}
               animate={{ width: `${pct}%` }}
               transition={
@@ -595,16 +633,48 @@ function UnlockPage() {
               }
             />
           </div>
-          <div className="mb-6 flex items-center gap-4">
+          <div className="mb-5 flex items-center gap-4">
             <ProgressRing pct={pct} />
-            <div className="min-w-0">
-              <h1 className="font-display text-2xl font-bold tracking-tight sm:text-2xl">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className="tabular-nums inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest"
+                  style={{
+                    borderColor: "color-mix(in srgb, var(--primary) 40%, var(--border))",
+                    background: "color-mix(in srgb, var(--primary) 12%, transparent)",
+                    color: "var(--primary-ink)",
+                  }}
+                >
+                  Step{" "}
+                  {Math.min(
+                    stages.length,
+                    Math.max(
+                      1,
+                      stages.filter((s) => s.status === "done").length +
+                        (stages.some((s) => s.status === "running") ? 1 : 0),
+                    ),
+                  )}{" "}
+                  of {stages.length}
+                </span>
+              </div>
+              <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-2xl">
                 Getting your download ready
               </h1>
               <p className="mt-1 text-sm" style={{ color: "var(--muted-foreground)" }}>
                 Please wait while we prepare your file.
               </p>
             </div>
+          </div>
+          <div
+            className="mb-5 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
+            style={{
+              borderColor: "var(--border)",
+              background: "color-mix(in srgb, var(--background) 60%, transparent)",
+              color: "var(--muted-foreground)",
+            }}
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--success)" }} />
+            <span>Same-device, single-use secure handoff</span>
           </div>
           <ul className="space-y-2.5">
             {stages.map((s, i) => {
@@ -623,19 +693,21 @@ function UnlockPage() {
                   className="flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors"
                   style={{
                     borderColor: active
-                      ? "color-mix(in oklch, var(--primary) 45%, var(--border))"
+                      ? "color-mix(in srgb, var(--primary) 45%, var(--border))"
                       : "var(--border)",
                     background: active
-                      ? "color-mix(in oklch, var(--primary) 8%, transparent)"
-                      : "color-mix(in oklch, var(--background) 55%, transparent)",
+                      ? "color-mix(in srgb, var(--primary) 8%, transparent)"
+                      : "color-mix(in srgb, var(--background) 55%, transparent)",
                   }}
                 >
                   <span
                     className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1"
                     style={{
-                      background: "color-mix(in oklch, var(--primary) 14%, transparent)",
+                      background: "color-mix(in srgb, var(--primary) 14%, transparent)",
                       color: "var(--gold)",
-                      boxShadow: active ? "0 0 0 3px oklch(0.54 0.22 296 / 20%)" : "none",
+                      boxShadow: active
+                        ? "0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent)"
+                        : "none",
                     }}
                   >
                     <I className="h-4 w-4" />
@@ -653,7 +725,7 @@ function UnlockPage() {
                         transition={reducedMotion ? { duration: 0 } : undefined}
                         animate={{ opacity: 1 }}
                         className="mt-1 text-xs"
-                        style={{ color: "#f87171" }}
+                        style={{ color: "var(--destructive)" }}
                       >
                         {s.message}
                       </motion.p>
@@ -680,8 +752,8 @@ function UnlockPage() {
                 }
                 className="mt-6 rounded-xl border p-4 text-center"
                 style={{
-                  borderColor: "color-mix(in oklch, var(--gold) 40%, transparent)",
-                  background: "color-mix(in oklch, var(--gold) 8%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--gold) 40%, transparent)",
+                  background: "color-mix(in srgb, var(--gold) 8%, transparent)",
                 }}
               >
                 <p
@@ -695,7 +767,7 @@ function UnlockPage() {
                 </p>
                 <a
                   href={downloadUrl}
-                  className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02]"
+                  className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02]"
                   style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-glow)" }}
                 >
                   <Download className="h-4 w-4" /> Download now
@@ -713,11 +785,11 @@ function UnlockPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="mt-6 rounded-xl border p-4 text-center"
                 style={{
-                  borderColor: "color-mix(in oklch, #f87171 35%, transparent)",
-                  background: "color-mix(in oklch, #f87171 8%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--destructive) 35%, transparent)",
+                  background: "color-mix(in srgb, var(--destructive) 8%, transparent)",
                 }}
               >
-                <p className="text-sm font-semibold" style={{ color: "#f87171" }}>
+                <p className="text-sm font-semibold" style={{ color: "var(--destructive)" }}>
                   The vault didn&apos;t open
                 </p>
                 <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
