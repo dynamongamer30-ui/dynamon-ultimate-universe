@@ -108,17 +108,17 @@ function Index() {
                 {branding.heroEyebrow}
               </motion.p>
 
-              <motion.h1
-                initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={reducedMotion ? { duration: 0 } : { ...spring, delay: 0.06 }}
+              <h1
                 id="homepage-title"
-                className="mt-6 max-w-[16ch] font-display text-[clamp(1.5rem,7.7vw,4.5rem)] font-bold leading-[1.03] tracking-[-0.045em] text-balance lg:text-[clamp(2.25rem,4.6vw,4.5rem)]"
+                className="homepage-title mt-6 max-w-[16ch] font-display text-[clamp(1.5rem,7.7vw,4.5rem)] font-bold leading-[1.03] tracking-[-0.045em] lg:text-[clamp(2.25rem,4.6vw,4.5rem)]"
               >
-                {branding.heroTitle}
-                <br />
-                <span className="hero-title-highlight">{branding.heroHighlight}</span>
-              </motion.h1>
+                <span className="homepage-title-line">
+                  {branding.heroTitle?.trim() || "The premium"}
+                </span>
+                <span className="homepage-title-line homepage-title-highlight">
+                  {branding.heroHighlight?.trim() || "Dynamons World"}
+                </span>
+              </h1>
 
               <motion.p
                 initial={reducedMotion ? false : { opacity: 0, y: 20 }}
