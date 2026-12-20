@@ -39,9 +39,9 @@ export function FavoriteButton({ slug, className = "" }: { slug: string; classNa
       aria-busy={busy}
       disabled={!!user && (busy || loading || !!error)}
       title={error ? "Open My favorites to retry loading your vault" : undefined}
-      className={`touch-target grid place-items-center rounded-full border border-border bg-card/60 transition-colors disabled:opacity-60 ${fav ? "text-amber-300 border-amber-400/40" : "text-muted-foreground hover:text-foreground"} ${className}`}
+      className={`touch-target grid place-items-center rounded-full border border-border bg-card/60 transition-colors disabled:opacity-60 ${fav ? "text-[var(--gold)] border-[var(--gold)]/40" : "text-muted-foreground hover:text-foreground"} ${className}`}
     >
-      <Bookmark className={`h-4 w-4 ${fav ? "fill-amber-300" : ""}`} />
+      <Bookmark className={`h-4 w-4 ${fav ? "fill-[var(--gold)]" : ""}`} />
     </motion.button>
   );
 }
