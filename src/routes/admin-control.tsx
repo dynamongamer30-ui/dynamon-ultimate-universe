@@ -555,11 +555,11 @@ function ModsEditor({
                 </p>
               </div>
               {o?.hidden ? (
-                <EyeOff className="h-4 w-4 text-rose-300" />
+                <EyeOff className="h-4 w-4 text-destructive" />
               ) : (
-                <Eye className="h-4 w-4 text-emerald-300" />
+                <Eye className="h-4 w-4 text-[var(--success)]" />
               )}
-              {o?.featured && <Star className="h-4 w-4 text-amber-300" />}
+              {o?.featured && <Star className="h-4 w-4 text-[var(--gold)]" />}
             </button>
             {isOpen && <ModRowEditor slug={m.slug} existing={o} onSaved={onSaved} />}
           </div>
@@ -937,7 +937,7 @@ function ModRowEditor({
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
         <button
           onClick={clear}
-          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-rose-300"
+          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-destructive"
         >
           Reset to defaults
         </button>
