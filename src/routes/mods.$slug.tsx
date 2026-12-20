@@ -200,28 +200,14 @@ function ModDetail() {
   return (
     <PageShell>
       <TrackBuildView mod={mod} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-2">
         <Link
           to="/mods"
           onMouseDown={playClick}
-          className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border/70 bg-card/60 px-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to mods
+          <ArrowLeft className="h-4 w-4" /> All mods
         </Link>
-        <nav aria-label="Jump to section" className="flex flex-wrap items-center gap-1.5 text-xs">
-          <a
-            href="#download"
-            className="rounded-full border border-border/70 bg-card/60 px-3 py-1 font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary-ink"
-          >
-            Unlock
-          </a>
-          <a
-            href="#safety-title"
-            className="rounded-full border border-border/70 bg-card/60 px-3 py-1 font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary-ink"
-          >
-            Release context
-          </a>
-        </nav>
       </div>
 
       <article className="mod-detail-layout mt-6 grid gap-8 lg:grid-cols-[1.05fr_1fr] lg:items-start">
