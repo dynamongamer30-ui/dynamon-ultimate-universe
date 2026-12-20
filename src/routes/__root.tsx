@@ -18,6 +18,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/useAuth";
 import { AuroraCursor } from "@/components/AuroraCursor";
+import { ElementalParticles } from "@/components/ElementalParticles";
 import { NotificationOptIn } from "@/components/NotificationOptIn";
 import { SITE_URL, canonicalUrl, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { DailyCheckIn } from "@/components/DailyCheckIn";
@@ -34,19 +35,30 @@ import { useEffect } from "react";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-display text-7xl font-bold text-gradient">404</h1>
-        <h2 className="mt-4 text-xl font-semibold">Lost in the Dynamon realm</h2>
+      <div className="material-l1 max-w-md rounded-2xl border border-border/80 p-8 text-center shadow-lg">
+        <div className="dual-ring-halo mx-auto h-20 w-20">
+          <div className="dual-ring-inner font-display text-2xl font-bold text-primary-ink">
+            404
+          </div>
+        </div>
+        <h1 className="mt-5 font-display text-2xl font-bold tracking-tight">
+          Lost in the Royal Void
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for has wandered off into the wild.
+          This sector does not exist or has shifted. Return to the Sanctum or browse all builds.
         </p>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold text-primary-foreground glow-primary"
-            style={{ background: "var(--gradient-primary)" }}
+            className="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
             Return home
+          </Link>
+          <Link
+            to="/mods"
+            className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+          >
+            Browse mods
           </Link>
         </div>
       </div>
@@ -223,6 +235,7 @@ function RootComponent() {
                     Skip to content
                   </a>
                   <AuroraCursor />
+                  <ElementalParticles />
                   <AnnouncementBanner />
                   <OwnerReturnRedirect />
                   <PageTransition>
