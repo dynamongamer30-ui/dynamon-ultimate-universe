@@ -475,7 +475,7 @@ html[data-website-theme="royal-black"] .comparison-open {
 
 /* Round 01 responsive hero integration — retains existing semantic theme tokens. */
 .royal-hero {
-  padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)) !important;
 }
 
 .featured-build-copy small {
