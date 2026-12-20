@@ -482,7 +482,7 @@ function HeroStat({ value, label }: { value: string; label: string }) {
   return (
     <div className="min-w-0 px-2 py-3 first:pl-0 last:pr-0 sm:px-6 sm:py-4">
       <p className="truncate font-display text-xl font-black tracking-tight sm:text-3xl">{value}</p>
-      <p className="mt-0.5 text-[0.65rem] font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground sm:text-xs sm:tracking-[0.2em]">
+      <p className="mt-0.5 text-xs font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground sm:text-xs sm:tracking-[0.2em]">
         {label}
       </p>
     </div>
