@@ -790,3 +790,31 @@ html[data-website-theme="royal-black"][data-color-mode="light"] .royal-hero .bor
   }
 }
 
+/* Critical fallback: never allow a missing theme accent token to make the
+   second line of the homepage title transparent/invisible. */
+html[data-website-theme] .royal-hero h1 .hero-title-highlight,
+html[data-website-theme] .royal-hero h1 > .hero-title-highlight {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: var(--foreground, #101218) !important;
+  -webkit-text-fill-color: var(--foreground, #101218) !important;
+  background: transparent !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  filter: none !important;
+  text-shadow: none !important;
+  transform: none;
+}
+
+html[data-color-mode="dark"] .royal-hero h1 .hero-title-highlight {
+  color: var(--foreground, #f5f5f5) !important;
+  -webkit-text-fill-color: var(--foreground, #f5f5f5) !important;
+}
+
+html[data-color-mode="light"] .royal-hero h1 .hero-title-highlight {
+  color: var(--foreground, #101218) !important;
+  -webkit-text-fill-color: var(--foreground, #101218) !important;
+}
+
