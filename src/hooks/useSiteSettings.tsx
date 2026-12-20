@@ -8,6 +8,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { mods as baseMods, type Mod } from "@/lib/mods";
+import brandEmblem from "@/assets/brand/dynamon-gamer-emblem.png";
 
 export type SiteBranding = {
   logoUrl: string;
@@ -74,8 +75,8 @@ export type OwnerModOverride = Omit<ModOverride, "has_download"> & {
 };
 
 export const DEFAULT_BRANDING: SiteBranding = {
-  logoUrl: "/dynamon-gamer-avatar.png",
-  faviconUrl: "/dynamon-gamer-avatar.png",
+  logoUrl: brandEmblem,
+  faviconUrl: brandEmblem,
   previewImageUrl: "/dynamon-gamer-avatar.png",
   siteName: "Dynamon Universe",
   siteTagline: "Premium Dynamons World mod APK hub",
