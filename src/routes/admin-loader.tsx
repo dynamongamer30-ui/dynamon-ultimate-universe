@@ -81,7 +81,7 @@ function LoaderShell() {
           <BanPanel onAuthFail={() => setKey("")} />
         </div>
       ) : (
-        <div className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/5 p-6 text-sm text-amber-200">
+        <div className="surface-l1 edge-light mt-6 rounded-2xl border border-[var(--warning)]/35 bg-[var(--warning)]/10 p-6 text-sm text-[var(--warning)]">
           <AlertTriangle className="mb-2 h-5 w-5" />
           Enter the License Worker admin key above to enable actions. The key is stored only in this
           browser session (sessionStorage).
