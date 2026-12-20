@@ -398,7 +398,7 @@ export function Header() {
             transition={reducedMotion ? { duration: 0 } : { duration: 0.18 }}
             role="navigation"
             aria-label="Mobile navigation"
-            className="royal-menu max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t border-border bg-background"
+            className="royal-menu max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain border-t border-border bg-background pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
           >
             <div className="royal-menu-inner flex flex-col gap-1 px-4 py-3 sm:px-6">
               <div className="mb-2 flex flex-wrap items-center gap-3 border-b border-border/60 pb-3">
