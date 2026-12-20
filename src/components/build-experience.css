@@ -281,3 +281,193 @@
     transform: none;
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Dynamon Universe — Royal Black fantasy presentation layer
+   Visual-only overrides: existing routes, controls, and data flows stay intact.
+   -------------------------------------------------------------------------- */
+:root[data-website-theme="royal-black"] {
+  --dg-royal-ink: #080a0d;
+  --dg-royal-panel: #11151a;
+  --dg-royal-raised: #191f26;
+  --dg-royal-line: color-mix(in srgb, #aeb8c5 22%, var(--border));
+  --dg-royal-metal: #c5ccd5;
+  --dg-royal-warm: #c99a58;
+}
+
+html[data-website-theme="royal-black"] .royal-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.1rem, 3vw, 2.5rem) !important;
+  border: 1px solid var(--dg-royal-line) !important;
+  border-radius: clamp(1.25rem, 2.6vw, 2rem);
+  background:
+    radial-gradient(ellipse at 82% 12%, rgb(174 142 91 / 13%), transparent 38%),
+    radial-gradient(ellipse at 12% 100%, rgb(112 133 154 / 11%), transparent 44%),
+    linear-gradient(135deg, #11161c 0%, #090c10 56%, #15191e 100%) !important;
+  box-shadow: 0 28px 80px -48px #000, inset 0 1px rgb(255 255 255 / 5%) !important;
+}
+html[data-website-theme="royal-black"] .royal-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(115deg, transparent 0 58%, rgb(255 255 255 / 2%) 58.1% 58.3%, transparent 58.4%),
+    repeating-linear-gradient(135deg, transparent 0 34px, rgb(255 255 255 / 1.5%) 35px, transparent 36px);
+  content: "";
+  pointer-events: none;
+}
+html[data-website-theme="royal-black"] .royal-hero h1 {
+  max-width: 12ch;
+  font-size: clamp(2.65rem, 5.2vw, 5.15rem);
+  line-height: .99;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+html[data-website-theme="royal-black"] .royal-hero .text-gradient {
+  background: linear-gradient(105deg, #f0e7d7 0%, #b9c2cc 48%, #a88758 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+html[data-website-theme="royal-black"] .royal-hero .featured-build-panel {
+  border-color: rgb(201 154 88 / 42%);
+  border-radius: 1.5rem;
+  background: linear-gradient(160deg, #20262d, #0b0e12 72%);
+  box-shadow: 0 24px 65px -35px #000, 0 0 0 1px rgb(255 255 255 / 3%) inset;
+}
+html[data-website-theme="royal-black"] .royal-hero .featured-build-art {
+  aspect-ratio: 5 / 4;
+  object-position: center;
+  background: #090c10;
+}
+html[data-website-theme="royal-black"] .royal-hero .featured-build-copy {
+  padding: 1.25rem 1.4rem .65rem;
+}
+html[data-website-theme="royal-black"] .royal-hero .featured-build-copy small {
+  color: #c7a878;
+  letter-spacing: .17em;
+}
+html[data-website-theme="royal-black"] .royal-hero .featured-build-copy strong {
+  font-size: clamp(1.25rem, 2.2vw, 1.8rem);
+  letter-spacing: -.035em;
+}
+html[data-website-theme="royal-black"] .royal-hero .featured-build-action {
+  padding: .75rem 1.4rem 1.35rem;
+  color: #d8bd91;
+}
+html[data-website-theme="royal-black"] .royal-hero .text-primary-ink {
+  color: #d6b982;
+}
+html[data-website-theme="royal-black"] .royal-hero .border-y {
+  border-color: rgb(197 204 213 / 19%);
+}
+html[data-website-theme="royal-black"] .royal-hero .glow-primary {
+  box-shadow: 0 12px 28px -18px rgb(201 154 88 / 70%);
+}
+html[data-website-theme="royal-black"] .royal-hero .glow-primary:hover {
+  box-shadow: 0 16px 36px -18px rgb(201 154 88 / 85%);
+}
+
+html[data-website-theme="royal-black"] .mod-card {
+  overflow: hidden;
+  border-color: rgb(174 184 197 / 20%);
+  border-radius: 1.35rem;
+  background: linear-gradient(155deg, #171d23 0%, #0d1116 72%);
+  box-shadow: 0 22px 55px -42px #000, inset 0 1px rgb(255 255 255 / 4%) !important;
+  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease;
+}
+html[data-website-theme="royal-black"] .mod-card:hover {
+  border-color: rgb(201 154 88 / 58%);
+  box-shadow: 0 28px 65px -42px #000, 0 0 0 1px rgb(201 154 88 / 12%) !important;
+  transform: translateY(-3px);
+}
+html[data-website-theme="royal-black"] .mod-card .build-artwork {
+  background: #080b0f;
+}
+html[data-website-theme="royal-black"] .mod-card .build-artwork::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 28%;
+  background: linear-gradient(180deg, transparent, rgb(7 10 14 / 38%));
+  content: "";
+  pointer-events: none;
+}
+html[data-website-theme="royal-black"] .mod-card .compare-select {
+  border-color: rgb(201 154 88 / 34%);
+}
+html[data-website-theme="royal-black"] .mod-card .compare-select:hover,
+html[data-website-theme="royal-black"] .mod-card .compare-select[aria-pressed="true"] {
+  border-color: #c99a58;
+  background: rgb(201 154 88 / 12%);
+}
+html[data-website-theme="royal-black"] .route-hero {
+  position: relative;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border: 1px solid var(--dg-royal-line);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgb(201 154 88 / 10%), transparent 38%),
+    linear-gradient(145deg, #141a20, #090c10 75%);
+}
+html[data-website-theme="royal-black"] .route-hero h1 {
+  max-width: 14ch;
+  font-size: clamp(2.35rem, 5vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -.05em;
+}
+html[data-website-theme="royal-black"] .route-hero .group:focus-within {
+  border-color: rgb(201 154 88 / 60%);
+  box-shadow: 0 0 0 3px rgb(201 154 88 / 10%);
+}
+html[data-website-theme="royal-black"] .mod-detail-layout {
+  gap: clamp(1.5rem, 3.4vw, 3.25rem);
+}
+html[data-website-theme="royal-black"] .mod-detail-hero {
+  border-color: rgb(201 154 88 / 35%);
+  border-radius: 1.65rem;
+  background: linear-gradient(145deg, #1b2229, #090c10);
+  box-shadow: 0 28px 70px -44px #000, inset 0 1px rgb(255 255 255 / 5%) !important;
+}
+html[data-website-theme="royal-black"] .mod-detail-hero img {
+  background: #090c10;
+}
+html[data-website-theme="royal-black"] .mod-detail-layout > :last-child {
+  min-width: 0;
+}
+html[data-website-theme="royal-black"] .comparison-tray,
+html[data-website-theme="royal-black"] .comparison-dialog {
+  border-color: rgb(201 154 88 / 32%);
+  background: linear-gradient(145deg, #171d23, #0c1014);
+}
+html[data-website-theme="royal-black"] .comparison-open {
+  background: linear-gradient(115deg, #b68b54, #d2b17e);
+  color: #15110b;
+}
+@media (max-width: 639px) {
+  html[data-website-theme="royal-black"] .royal-hero {
+    padding: 1rem !important;
+    border-radius: 1.15rem;
+  }
+  html[data-website-theme="royal-black"] .royal-hero h1 {
+    font-size: clamp(2.35rem, 11vw, 3.4rem);
+  }
+  html[data-website-theme="royal-black"] .route-hero {
+    padding: 1.1rem;
+    border-radius: 1.15rem;
+  }
+  html[data-website-theme="royal-black"] .mod-card:hover {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-website-theme="royal-black"] .mod-card {
+    transition: none;
+  }
+  html[data-website-theme="royal-black"] .mod-card:hover {
+    transform: none;
+  }
+}
