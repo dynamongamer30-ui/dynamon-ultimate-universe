@@ -1,5 +1,6 @@
 import * as React from "react";
 import { X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { haptic, playSoft } from "@/lib/sound";
 
@@ -61,7 +62,7 @@ export function BottomSheet({
     }
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[var(--z-modal)] flex items-end justify-center sm:items-center sm:p-4"
       role="dialog"
@@ -117,6 +118,7 @@ export function BottomSheet({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
