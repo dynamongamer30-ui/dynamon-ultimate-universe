@@ -1,3 +1,5 @@
+import brandEmblem from "@/assets/brand/dynamon-gamer-emblem.png";
+
 let cached: { at: number; branding: Record<string, unknown> } | undefined;
 export async function siteImageResponse(request: Request): Promise<Response | null> {
   const path = new URL(request.url).pathname;
@@ -21,7 +23,7 @@ export async function siteImageResponse(request: Request): Promise<Response | nu
     }
   }
   const raw = branding[path === "/site-icon" ? "faviconUrl" : "previewImageUrl"];
-  let target = new URL("/dynamon-gamer-avatar.png", request.url);
+  let target = new URL(path === "/site-icon" ? brandEmblem : "/dynamon-gamer-avatar.png", request.url);
   if (typeof raw === "string" && /^(https:\/\/|\/(?!\/))/.test(raw)) {
     try {
       const candidate = new URL(raw, request.url);
