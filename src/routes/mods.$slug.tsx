@@ -21,9 +21,13 @@ import {
   FileArchive,
   Gauge,
   ShieldCheck,
+  ZoomIn,
+  Share2,
+  PackageCheck,
 } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HoldToUnlockSeal } from "@/components/ui/HoldToUnlockSeal";
 import { GameplayTrailer } from "@/components/GameplayTrailer";
 import { CommentsPanel } from "@/components/CommentsPanel";
 import { ChangelogTimeline } from "@/components/ChangelogTimeline";
@@ -117,7 +121,8 @@ function ModDetail() {
   const { overrides, allMods, mods: visibleMods, loading: settingsLoading } = useSiteSettings();
   const navigate = useNavigate();
   const theme = elementTheme[mod.element];
-  const [tab, setTab] = useState<"overview" | "changelog">("overview");
+  const [tab, setTab] = useState<"overview" | "inside" | "changelog">("overview");
+  const [zoomOpen, setZoomOpen] = useState(false);
   const downloadTarget = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -195,22 +200,48 @@ function ModDetail() {
   return (
     <PageShell>
       <TrackBuildView mod={mod} />
-      <Link
-        to="/mods"
-        onMouseDown={playClick}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to mods
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/mods"
+          onMouseDown={playClick}
+          className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to mods
+        </Link>
+        <nav aria-label="Jump to section" className="flex flex-wrap items-center gap-1.5 text-xs">
+          <a
+            href="#download"
+            className="rounded-full border border-border/70 bg-card/60 px-3 py-1 font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary-ink"
+          >
+            Unlock
+          </a>
+          <a
+            href="#safety-title"
+            className="rounded-full border border-border/70 bg-card/60 px-3 py-1 font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary-ink"
+          >
+            Release context
+          </a>
+        </nav>
+      </div>
 
       <article className="mod-detail-layout mt-6 grid gap-8 lg:grid-cols-[1.05fr_1fr] lg:items-start">
-        {/* Hero image with element halo */}
+        {/* Hero image with element halo + tap-to-zoom */}
         <motion.div
           initial={reducedMotion ? false : { opacity: 0, y: 20 }}
           transition={reducedMotion ? { duration: 0 } : undefined}
           animate={{ opacity: 1, y: 0 }}
-          className="mod-detail-hero surface-l1 edge-light relative overflow-hidden rounded-2xl border"
+          className="mod-detail-hero surface-l1 edge-light group relative cursor-zoom-in overflow-hidden rounded-3xl border border-border/80"
           style={{ boxShadow: theme.glow }}
+          onClick={() => setZoomOpen(true)}
+          role="button"
+          tabIndex={0}
+          aria-label={`Zoom ${blendedMod.name} artwork`}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setZoomOpen(true);
+            }
+          }}
         >
           <div
             className="absolute inset-0 z-10 opacity-15 mix-blend-overlay"
@@ -223,11 +254,17 @@ function ModDetail() {
             height={1024}
             decoding="async"
             sizes="(min-width: 1024px) 44vw, 100vw"
-            className="relative aspect-square w-full object-cover"
+            className="relative aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
-          <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-card to-transparent p-6">
+          <span
+            aria-hidden="true"
+            className="absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card/85 px-3 py-1 text-[11px] font-semibold text-foreground backdrop-blur-md"
+          >
+            <ZoomIn className="h-3.5 w-3.5 text-primary-ink" /> Tap to zoom
+          </span>
+          <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-card via-card/75 to-transparent p-6">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-black uppercase tracking-[0.2em] ${theme.chip}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black uppercase tracking-[0.2em] ${theme.chip}`}
             >
               <Sparkles className="h-3 w-3" /> {theme.label} element
             </span>
@@ -255,42 +292,48 @@ function ModDetail() {
           <Tabs
             value={tab}
             onValueChange={(value) => {
-              setTab(value as "overview" | "changelog");
+              setTab(value as "overview" | "inside" | "changelog");
               playClick();
             }}
           >
             <TabsList
               aria-label="Build details"
-              className="mt-6 border border-border bg-card text-xs font-bold"
+              className="mt-6 rounded-xl border border-border bg-card/80 p-1 text-xs font-bold"
             >
               <TabsTrigger
                 value="overview"
-                className="px-4 py-1.5 capitalize data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="rounded-lg px-4 py-1.5 capitalize data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
                 Overview
               </TabsTrigger>
               <TabsTrigger
+                value="inside"
+                className="rounded-lg px-4 py-1.5 capitalize data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
+                What&apos;s Inside
+              </TabsTrigger>
+              <TabsTrigger
                 value="changelog"
-                className="px-4 py-1.5 capitalize data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="rounded-lg px-4 py-1.5 capitalize data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
                 Changelog
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="overview">
-              <div className="mt-5 rounded-2xl glass p-5">
+              <div className="mt-5 rounded-2xl glass edge-light p-5">
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {blendedMod.description}
                 </p>
               </div>
-              <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+              <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
                 {blendedMod.features.map((f) => (
                   <li
                     key={f}
-                    className="surface-l1 flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"
+                    className="surface-l1 edge-light flex items-center gap-2.5 rounded-xl border border-border/80 px-3.5 py-2.5 text-sm"
                   >
                     <span
-                      className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-primary/15 text-primary-ink"
+                      className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary-ink"
                       aria-hidden="true"
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -299,6 +342,61 @@ function ModDetail() {
                   </li>
                 ))}
               </ul>
+            </TabsContent>
+            <TabsContent value="inside">
+              <div className="mt-5 space-y-4 rounded-2xl border border-border/80 bg-card/75 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-primary-ink">
+                      <PackageCheck className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-foreground">Build Inspector · v{blendedMod.version}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {blendedMod.size} · {theme.label} edition
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      playClick();
+                      const url = window.location.href;
+                      try {
+                        if (navigator.share) await navigator.share({ title: blendedMod.name, url });
+                        else {
+                          await navigator.clipboard.writeText(url);
+                          toast.success("Build link copied");
+                        }
+                      } catch {
+                        /* ignore */
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background/70 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary/45"
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-primary-ink" aria-hidden="true" />
+                    Share Card
+                  </button>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-xl border border-border/70 bg-background/50 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Install Notes
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-foreground">
+                      Signed Android APK. Keep existing progress by matching package signature or using clean install.
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-border/70 bg-background/50 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Verification
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-foreground">
+                      Key-gated release via Telegram bot or 4-step daily verification ritual.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </TabsContent>
             <TabsContent value="changelog">
               <div className="mt-5">
@@ -312,20 +410,30 @@ function ModDetail() {
             ref={downloadTarget}
             tabIndex={-1}
             aria-label="Download controls"
-            className="mt-7 flex scroll-mt-32 flex-wrap gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary target:ring-2 target:ring-primary/50 target:ring-offset-8 target:ring-offset-background"
+            className="mt-7 flex scroll-mt-32 flex-wrap items-center gap-3 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary target:ring-2 target:ring-primary/50 target:ring-offset-8 target:ring-offset-background"
           >
-            <button
-              onClick={handleGet}
-              className="press animate-pulse-glow inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter] hover:brightness-110"
-            >
-              <Download className="h-4 w-4" /> {user ? "Unlock this build" : "Log in to unlock"}
-            </button>
+            {user ? (
+              <HoldToUnlockSeal
+                label="Hold 1.5s to Unlock Build"
+                holdingLabel="Channeling Vault Seal..."
+                completedLabel="Opening Unlock Gate..."
+                onComplete={handleGet}
+              />
+            ) : (
+              <button
+                onClick={handleGet}
+                className="press animate-pulse-glow inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter,transform] hover:brightness-110"
+                style={{ background: "var(--gradient-primary)" }}
+              >
+                <Download className="h-4 w-4" /> Log in to unlock
+              </button>
+            )}
             <LikeButton slug={mod.slug} />
             <FavoriteButton slug={mod.slug} />
             <Link
               to="/disclaimer"
               onMouseDown={playClick}
-              className="press inline-flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-3 text-sm font-semibold transition-colors hover:border-primary/40"
+              className="press inline-flex items-center gap-2 rounded-xl border border-border bg-card/80 px-5 py-3 text-sm font-semibold transition-colors hover:border-border-strong hover:bg-card"
             >
               <Shield className="h-4 w-4" /> Safety notes
             </Link>
@@ -362,7 +470,7 @@ function ModDetail() {
         aria-labelledby="safety-title"
         className="mt-12 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]"
       >
-        <div className="material-l1 rounded-[var(--radius-surface)] p-5 sm:p-6">
+        <div className="material-l1 edge-light rounded-2xl border border-border/80 p-5 sm:p-6">
           <div className="flex items-start gap-3">
             <span
               className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary-ink"
@@ -385,12 +493,12 @@ function ModDetail() {
             </div>
           </div>
           <ul className="mt-5 grid gap-2 sm:grid-cols-2">
-            <li className="flex items-start gap-2 rounded-xl border border-border bg-background/35 p-3 text-sm text-muted-foreground">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" /> Confirm the version
+            <li className="flex items-start gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm text-muted-foreground">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" /> Confirm the version
               matches your intended release.
             </li>
-            <li className="flex items-start gap-2 rounded-xl border border-border bg-background/35 p-3 text-sm text-muted-foreground">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" /> Read the changelog for
+            <li className="flex items-start gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm text-muted-foreground">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" /> Read the changelog for
               the latest update notes.
             </li>
           </ul>
@@ -523,6 +631,55 @@ function ModDetail() {
         </div>
       </section>
 
+      {zoomOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${blendedMod.name} zoomed artwork`}
+          onClick={() => setZoomOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setZoomOpen(false);
+          }}
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-[var(--overlay-scrim)] p-4 backdrop-blur-md"
+        >
+          <div
+            className="relative max-h-[88dvh] w-full max-w-2xl overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--material-l3-shadow)]"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => {
+              const startY = e.clientY;
+              const el = e.currentTarget;
+              const onMove = (ev: PointerEvent) => {
+                const dy = Math.max(0, ev.clientY - startY);
+                el.style.transform = `translateY(${dy}px)`;
+              };
+              const onUp = (ev: PointerEvent) => {
+                const dy = ev.clientY - startY;
+                window.removeEventListener("pointermove", onMove);
+                window.removeEventListener("pointerup", onUp);
+                if (dy > 80) setZoomOpen(false);
+                else el.style.transform = "";
+              };
+              window.addEventListener("pointermove", onMove);
+              window.addEventListener("pointerup", onUp);
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              aria-label="Close zoomed artwork"
+              className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full border border-border bg-card/90 text-foreground backdrop-blur-md"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <img
+              src={mod.image}
+              alt={`${blendedMod.name} zoomed artwork`}
+              className="max-h-[82dvh] w-full object-contain"
+            />
+          </div>
+        </div>
+      )}
+
       {chooseOpen && (
         <DownloadChoice
           modName={blendedMod.name}
@@ -562,6 +719,21 @@ function ModDetail() {
           onClose={() => setGateOpen(false)}
         />
       )}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-background/90 px-4 py-2.5 backdrop-blur-xl md:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-2">
+          <button
+            type="button"
+            onClick={handleGet}
+            className="press touch-target inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-primary-foreground glow-primary"
+            style={{ background: "var(--gradient-primary)" }}
+          >
+            <Download className="h-4 w-4" />
+            {user ? "Unlock build" : "Log in to unlock"}
+          </button>
+          <FavoriteButton slug={mod.slug} />
+        </div>
+      </div>
     </PageShell>
   );
 }
@@ -861,14 +1033,14 @@ function DownloadChoice({
             playClick();
             onUsePass();
           }}
-          className="press flex items-center gap-3 rounded-xl border border-amber-400/40 bg-gradient-to-br from-amber-500/10 to-orange-500/5 px-4 py-3.5 text-left transition hover:border-amber-400/70"
+          className="press flex items-center gap-3 rounded-xl border border-[var(--gold)]/40 bg-[var(--gold)]/10 px-4 py-3.5 text-left transition hover:border-[var(--gold)]/70"
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-400/15 text-amber-300">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[var(--gold)]/15 text-[var(--gold)]">
             <Feather className="h-5 w-5" />
           </span>
           <span className="min-w-0">
             <span className="flex items-center gap-1.5 text-sm font-bold">
-              Use a Phoenix Pass <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              Use a Phoenix Pass <Sparkles className="h-3.5 w-3.5 text-[var(--gold)]" />
             </span>
             <span className="block text-xs text-muted-foreground">
               Skip the step and go straight to the link.
@@ -1101,12 +1273,12 @@ function PhoenixPassModal({
     >
       {step === "checking" ? (
         <div className="py-6 text-center">
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-300" />
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--gold)]" />
           <p className="mt-4 text-sm text-muted-foreground">Checking your Phoenix Passes…</p>
         </div>
       ) : step === "confirm" ? (
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-400/15 text-amber-300">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--gold)]/15 text-[var(--gold)]">
             <Feather className="h-6 w-6" />
           </div>
           <h3 className="mt-4 font-display text-xl font-extrabold uppercase tracking-tight text-balance">
@@ -1116,10 +1288,11 @@ function PhoenixPassModal({
             This unlocks <span className="font-semibold text-foreground">{modName}</span> instantly
             — no steps. A pass is single-use and can only be spent once.
           </p>
-          {expiryLabel && <p className="mt-3 text-xs text-amber-300/90">Expires {expiryLabel}</p>}
+          {expiryLabel && <p className="mt-3 text-xs text-[var(--gold)]">Expires {expiryLabel}</p>}
           <button
             onClick={redeem}
-            className="touch-target mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-amber-950 transition hover:brightness-110"
+            className="touch-target press mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter] hover:brightness-110"
+            style={{ background: "var(--gradient-primary)" }}
           >
             <Sparkles className="h-4 w-4" /> Unlock now
           </button>
@@ -1132,7 +1305,7 @@ function PhoenixPassModal({
         </div>
       ) : step === "redeeming" ? (
         <div className="py-6 text-center" role="status" aria-live="polite">
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-300" />
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--gold)]" />
           <p className="mt-4 text-sm text-muted-foreground">Redeeming your pass…</p>
           <p className="mt-2 text-xs text-muted-foreground">
             Keep this window open while we confirm your download.
@@ -1140,7 +1313,7 @@ function PhoenixPassModal({
         </div>
       ) : step === "done" ? (
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--success)]/15 text-[var(--success)]">
             <Check className="h-6 w-6" />
           </div>
           <h3 className="mt-4 font-display text-xl font-extrabold uppercase tracking-tight text-balance">
@@ -1155,13 +1328,14 @@ function PhoenixPassModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={playClick}
-            className="touch-target mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground glow-primary transition hover:brightness-110"
+            className="touch-target press mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter] hover:brightness-110"
+            style={{ background: "var(--gradient-primary)" }}
           >
             <ExternalLink className="h-4 w-4" /> Open download link
           </a>
           <button
             onClick={copyLink}
-            className="touch-target mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold transition hover:border-primary/40"
+            className="touch-target mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold transition hover:border-border-strong"
           >
             <Copy className="h-4 w-4" /> Copy link
           </button>
@@ -1201,7 +1375,7 @@ function PhoenixPassModal({
           )}
           <button
             onClick={close}
-            className="touch-target mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary/40"
+            className="touch-target mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-border-strong"
           >
             Close
           </button>
@@ -1213,7 +1387,7 @@ function PhoenixPassModal({
 
 function TrustSignal({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="material-l1 flex min-w-0 items-center gap-3 rounded-xl p-3">
+    <div className="material-l1 edge-light flex min-w-0 items-center gap-3 rounded-2xl border border-border/70 p-3.5">
       <span
         className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-ink"
         aria-hidden="true"
@@ -1232,7 +1406,7 @@ function TrustSignal({ icon, label, value }: { icon: ReactNode; label: string; v
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-card/60 p-3">
+    <div className="surface-l1 edge-light min-w-0 rounded-2xl border border-border/80 p-3.5 transition-colors hover:border-border-strong">
       <p className="truncate text-xs uppercase tracking-widest text-muted-foreground">{label}</p>
       <p className="mt-1 break-words text-sm font-semibold leading-tight">{value}</p>
     </div>
