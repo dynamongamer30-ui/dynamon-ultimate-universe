@@ -17,7 +17,7 @@ export const Route = createFileRoute("/about")({
 function About() {
   return (
     <PageShell>
-      <section className="route-hero relative overflow-hidden edge-light rounded-2xl glass p-8 sm:p-14">
+      <section className="route-hero relative overflow-hidden edge-light rounded-3xl glass p-8 sm:p-14">
         <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.3em] text-primary-ink">
           <span className="inline-block h-px w-8 bg-primary" aria-hidden />
           Our story
@@ -51,7 +51,10 @@ function About() {
             text: "Ratings, favorites, and trainer feedback make it easier to spot the editions players return to most.",
           },
         ].map(({ Icon, title, text }) => (
-          <div key={title} className="rounded-2xl glass p-6">
+          <div
+            key={title}
+            className="surface-l1 edge-light rounded-2xl border border-border/80 p-6 transition-colors hover:border-border-strong"
+          >
             <div
               className="grid h-10 w-10 place-items-center rounded-xl text-primary-foreground"
               style={{ background: "var(--gradient-primary)" }}
