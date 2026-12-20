@@ -171,7 +171,7 @@ function ProfileEditor({
           </p>
         </header>
         <AccountOverview />
-        <section className="mb-5 flex flex-col gap-4 rounded-2xl border border-blue-500/30 bg-blue-500/5 p-5 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+        <section className="mb-5 flex flex-col gap-4 rounded-2xl border border-[var(--info)]/30 bg-[var(--info)]/10 p-5 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-lg font-bold">Telegram connection</h2>
             <p className="mt-1 max-w-xl text-sm text-muted-foreground">
@@ -180,7 +180,7 @@ function ProfileEditor({
           </div>
           <Link
             to="/telegram/link"
-            className="touch-target inline-flex shrink-0 items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
+            className="touch-target press inline-flex shrink-0 items-center justify-center rounded-xl bg-[var(--info)] px-5 py-3 text-sm font-semibold text-primary-foreground transition-[filter] hover:brightness-110"
           >
             Manage Telegram link
           </Link>
@@ -198,23 +198,22 @@ function ProfileEditor({
               Profile preview
             </p>
             <div className="relative flex items-start gap-4 lg:flex-col lg:items-center lg:text-center">
-              <div className="relative shrink-0">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt=""
-                    width={128}
-                    height={128}
-                    className="h-16 w-16 rounded-full object-cover ring-4 ring-primary/40 lg:h-32 lg:w-32"
-                  />
-                ) : (
-                  <div
-                    className="grid h-16 w-16 place-items-center rounded-full text-2xl font-bold text-primary-foreground lg:h-32 lg:w-32 lg:text-4xl"
-                    style={{ background: "var(--gradient-violet)" }}
-                  >
-                    {displayName[0]?.toUpperCase() ?? "T"}
-                  </div>
-                )}
+              <div className="dual-ring-halo relative h-[70px] w-[70px] shrink-0 lg:h-[134px] lg:w-[134px]">
+                <div className="dual-ring-inner h-full w-full">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt=""
+                      width={128}
+                      height={128}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center bg-primary text-2xl font-bold text-primary-foreground lg:text-4xl">
+                      {displayName[0]?.toUpperCase() ?? "T"}
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="min-w-0 flex-1 [overflow-wrap:anywhere] lg:w-full">
                 <h2 className="font-display text-lg font-extrabold tracking-tight lg:text-2xl">
@@ -227,7 +226,7 @@ function ProfileEditor({
                   <div className="mt-3 flex flex-wrap gap-2 lg:justify-center">
                     <OwnerBadge size="sm" />
                     <VerifiedFounderChip />
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--success)]/40 bg-[var(--success)]/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--success)]">
                       <ShieldCheck className="h-3.5 w-3.5" /> Trusted Authority
                     </span>
                   </div>
@@ -279,7 +278,7 @@ function ProfileEditor({
                       autoComplete="username"
                       maxLength={24}
                       required
-                      className="w-full min-w-0 rounded-xl border border-border bg-background/60 py-3 pl-10 pr-3 text-sm outline-none focus:border-primary"
+                      className="w-full min-w-0 rounded-xl border border-border bg-background/60 py-3 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary"
                     />
                   </div>
                   <div id="profile-username-status" className="mt-1 min-h-4">
@@ -298,14 +297,14 @@ function ProfileEditor({
                       autoComplete="name"
                       maxLength={40}
                       required
-                      className="w-full rounded-xl border border-border bg-background/60 py-3 pl-10 pr-3 text-sm outline-none focus:border-primary"
+                      className="w-full rounded-xl border border-border bg-background/60 py-3 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary"
                     />
                   </div>
                 </Field>
               </div>
 
               {usernameStatus === "error" && (
-                <p role="alert" className="text-sm text-rose-300">
+                <p role="alert" className="text-sm text-[var(--destructive)]">
                   Could not check this username.{" "}
                   <button
                     type="button"
@@ -357,14 +356,14 @@ function ProfileEditor({
                 disabled={busy || !availability.canSubmit}
                 onMouseDown={playClick}
                 aria-busy={busy}
-                className="touch-target inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-primary-foreground glow-primary transition-transform hover:scale-[1.01] disabled:opacity-60"
+                className="touch-target press inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-primary-foreground glow-primary transition-[filter,transform] hover:brightness-110 disabled:opacity-60"
                 style={{ background: "var(--gradient-primary)" }}
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Save changes
               </button>
               {saveError && (
-                <p role="alert" className="text-sm text-rose-300">
+                <p role="alert" className="text-sm text-[var(--destructive)]">
                   Could not save your profile. Your changes are still here. Please try again.
                 </p>
               )}
@@ -409,10 +408,10 @@ function UsernameBadge({ status }: { status: UsernameStatus }) {
   if (status === "idle") return null;
   const map = {
     checking: { text: "checking…", c: "text-muted-foreground" },
-    ok: { text: "available", c: "text-emerald-400" },
-    taken: { text: "taken", c: "text-rose-400" },
-    invalid: { text: "invalid", c: "text-amber-400" },
-    error: { text: "unverified", c: "text-rose-400" },
+    ok: { text: "available", c: "text-[var(--success)]" },
+    taken: { text: "taken", c: "text-[var(--destructive)]" },
+    invalid: { text: "invalid", c: "text-[var(--warning)]" },
+    error: { text: "unverified", c: "text-[var(--destructive)]" },
   } as const;
   const s = map[status];
   return (
