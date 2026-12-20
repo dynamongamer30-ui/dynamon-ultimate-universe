@@ -117,7 +117,7 @@ function Index() {
               >
                 {branding.heroTitle}
                 <br />
-                <span className="text-gradient">{branding.heroHighlight}</span>
+                <span className="hero-title-highlight">{branding.heroHighlight}</span>
               </motion.h1>
 
               <motion.p
