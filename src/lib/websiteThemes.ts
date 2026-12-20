@@ -17,6 +17,11 @@ export const WEBSITE_THEMES = [
 
 export type WebsiteThemeId = (typeof WEBSITE_THEMES)[number]["id"];
 export const WEBSITE_THEME_STORAGE = "dg-website-theme-v1";
+export type WebsiteColorMode = "dark" | "light";
+export const WEBSITE_COLOR_MODE_STORAGE = "dg-website-color-mode-v1";
+export function isWebsiteColorMode(value: unknown): value is WebsiteColorMode {
+  return value === "dark" || value === "light";
+}
 export const WEBSITE_APPEARANCE_KEY = "website_appearance";
 export const PALETTE_KEYS = [
   "background",
