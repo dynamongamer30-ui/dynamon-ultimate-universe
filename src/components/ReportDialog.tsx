@@ -97,7 +97,7 @@ export function ReportButton({
           setResult("idle");
         }}
         aria-haspopup="dialog"
-        className="touch-target inline-flex items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground hover:text-rose-400"
+        className="touch-target inline-flex items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground hover:text-destructive"
       >
         <Flag className="h-3 w-3" /> {label}
       </button>
@@ -155,7 +155,7 @@ export function ReportButton({
                     </button>
                   </div>
                   {!user && (
-                    <p className="mt-5 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-200">
+                    <p className="mt-5 rounded-xl border border-[var(--warning)]/35 bg-[var(--warning)]/10 p-3 text-sm text-[var(--warning)]">
                       You can review the form now. Sign in before submitting so the moderation team
                       can follow up safely.
                     </p>
@@ -163,9 +163,9 @@ export function ReportButton({
                   {result === "success" ? (
                     <div
                       role="status"
-                      className="mt-6 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-6 text-center"
+                      className="mt-6 rounded-2xl border border-[var(--success)]/35 bg-[var(--success)]/10 p-6 text-center"
                     >
-                      <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-300" />
+                      <CheckCircle2 className="mx-auto h-8 w-8 text-[var(--success)]" />
                       <h4 className="mt-3 font-display text-lg font-bold">Report received</h4>
                       <p className="mt-1 text-sm text-muted-foreground">
                         Thank you. The moderation team has the details.
@@ -213,7 +213,7 @@ export function ReportButton({
                       {result === "error" && (
                         <p
                           role="alert"
-                          className="mt-3 flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-400/5 p-3 text-sm text-rose-200"
+                          className="mt-3 flex items-start gap-2 rounded-xl border border-destructive/35 bg-destructive/10 p-3 text-sm text-destructive"
                         >
                           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{" "}
                           {errorMessage || "We could not submit this report. Please try again."}
