@@ -172,7 +172,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       organizationJsonLd(),
       websiteJsonLd(),
       {
-        children: `try{const t=localStorage.getItem(${JSON.stringify(WEBSITE_THEME_STORAGE)});if(${JSON.stringify(WEBSITE_THEMES.map((theme) => theme.id))}.includes(t))document.documentElement.dataset.websiteTheme=t;const m=localStorage.getItem(${JSON.stringify(WEBSITE_COLOR_MODE_STORAGE)});document.documentElement.dataset.colorMode=m==="light"?"light":"dark"}catch{}`,
+        children: `try{const t=localStorage.getItem(${JSON.stringify(WEBSITE_THEME_STORAGE)});if(${JSON.stringify(WEBSITE_THEMES.map((theme) => theme.id))}.includes(t))document.documentElement.dataset.websiteTheme=t;const m=localStorage.getItem(${JSON.stringify(WEBSITE_COLOR_MODE_STORAGE)});document.documentElement.dataset.colorMode=m==="dark"?"dark":"light"}catch{}`,
       },
     ],
     links: [
