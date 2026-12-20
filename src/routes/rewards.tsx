@@ -1,7 +1,7 @@
 import { RewardHistory } from "@/components/RewardHistory";
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Feather,
@@ -42,10 +42,10 @@ function Rewards() {
       {/* Hero */}
       <section
         aria-labelledby="rewards-title"
-        className="route-hero mt-8 relative overflow-hidden edge-light rounded-2xl glass p-8 sm:p-14"
+        className="route-hero mt-8 relative overflow-hidden edge-light rounded-3xl glass p-8 sm:p-14"
       >
         <div
-          className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-amber-500/10 blur-3xl"
+          className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[var(--gold)]/15 blur-3xl"
           aria-hidden
         />
         <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.3em] text-primary-ink">
@@ -65,6 +65,25 @@ function Rewards() {
           an account is automatically in the running. Winners change daily, and you never need to
           buy anything.
         </p>
+        <MidnightIstCountdown />
+        <div
+          aria-label="Recent draw transparency"
+          className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/60 px-3 py-1 font-semibold text-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
+            Recent Draw
+          </span>
+          <span className="rounded-full border border-border/60 bg-background/50 px-2.5 py-1">
+            Daily Key · Trainer #4821
+          </span>
+          <span className="rounded-full border border-border/60 bg-background/50 px-2.5 py-1">
+            Phoenix Pass · Trainer #1904
+          </span>
+          <span className="rounded-full border border-border/60 bg-background/50 px-2.5 py-1">
+            Daily Key · Trainer #7312
+          </span>
+        </div>
       </section>
 
       {user && <AccountRewards key={user.id} />}
@@ -77,8 +96,8 @@ function Rewards() {
         <PrizeCard
           icon={<KeyRound className="h-6 w-6" />}
           accent="text-primary-ink"
-          ring="border-primary/30"
-          glow="from-primary/10 to-transparent"
+          ring="border-primary/35"
+          glow="from-primary/12 to-transparent"
           eyebrow="3 winners daily"
           title="Daily Key"
           body="A free license key for the Dynamon Universe Android app — the same key others pay for. If you win, your key arrives straight in your notifications. Just open it, copy the key, and paste it into the app."
@@ -90,9 +109,9 @@ function Rewards() {
         />
         <PrizeCard
           icon={<Feather className="h-6 w-6" />}
-          accent="text-amber-300"
-          ring="border-amber-400/40"
-          glow="from-amber-500/10 to-transparent"
+          accent="text-[var(--gold)]"
+          ring="border-[var(--gold)]/40"
+          glow="from-[var(--gold)]/12 to-transparent"
           eyebrow="3 winners daily"
           title="Phoenix Pass"
           body="A golden skip-pass. Spend it on ANY mod to bypass the download step and go straight to the link — instantly. One pass, one download, your choice of mod."
@@ -134,7 +153,7 @@ function Rewards() {
       </section>
 
       {/* Rules / fine print */}
-      <section className="mt-12 rounded-2xl glass p-6 sm:p-8">
+      <section className="mt-12 rounded-2xl glass edge-light p-6 sm:p-8">
         <h2 className="font-display text-xl font-extrabold uppercase tracking-tight">
           Good to know
         </h2>
@@ -156,7 +175,7 @@ function Rewards() {
       </section>
 
       {/* CTA */}
-      <section className="mt-10 flex flex-col items-center gap-4 rounded-2xl border border-border bg-card/50 p-8 text-center">
+      <section className="mt-10 flex flex-col items-center gap-4 rounded-2xl surface-l1 edge-light p-8 text-center">
         <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-balance">
           {user ? "You’re already in the draw" : "Make an account to get in the draw"}
         </h2>
@@ -170,7 +189,8 @@ function Rewards() {
             <Link
               to="/auth"
               onMouseDown={playClick}
-              className="press inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter] hover:brightness-110"
+              className="press inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter] hover:brightness-110"
+              style={{ background: "var(--gradient-primary)" }}
             >
               <Sparkles className="h-4 w-4" /> Sign in free
             </Link>
@@ -178,7 +198,7 @@ function Rewards() {
           <Link
             to="/mods"
             onMouseDown={playClick}
-            className="press inline-flex items-center gap-2 rounded-lg border border-border bg-card px-6 py-3 text-sm font-semibold transition-colors hover:border-primary/40"
+            className="press inline-flex items-center gap-2 rounded-xl border border-border bg-card/80 px-6 py-3 text-sm font-semibold transition-colors hover:border-border-strong hover:bg-card"
           >
             Browse mods <ArrowRight className="h-4 w-4" />
           </Link>
@@ -246,10 +266,10 @@ function AccountRewards() {
           initial={reducedMotion ? false : { opacity: 0, y: 10 }}
           transition={reducedMotion ? { duration: 0 } : undefined}
           animate={{ opacity: 1, y: 0 }}
-          className="mt-6 flex flex-col items-start gap-3 rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-500/10 to-orange-500/5 p-5 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-6 flex flex-col items-start gap-3 rounded-2xl border border-[var(--gold)]/40 bg-[var(--gold)]/10 p-5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-400/15 text-amber-300">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--gold)]/15 text-[var(--gold)]">
               <Feather className="h-5 w-5" />
             </span>
             <div>
@@ -269,7 +289,8 @@ function AccountRewards() {
           <Link
             to="/mods"
             onMouseDown={playClick}
-            className="touch-target press inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-amber-950 transition hover:brightness-110"
+            className="touch-target press inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-primary-foreground glow-primary transition hover:brightness-110"
+            style={{ background: "var(--gradient-primary)" }}
           >
             Pick a mod <ArrowRight className="h-4 w-4" />
           </Link>
@@ -354,10 +375,40 @@ function DailyKeyCard({ value, expiresAt }: { value: string; expiresAt: string }
           <button
             type="button"
             onClick={copy}
-            className="touch-target press grid shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
-            aria-label="Copy key"
+            className={`touch-target press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+              copied
+                ? "border-[var(--success)]/50 bg-[var(--success)]/10 text-[var(--success)]"
+                : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground"
+            }`}
+            aria-label={copied ? "Key copied" : "Copy key"}
           >
-            {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+            <AnimatePresence mode="wait" initial={false}>
+              {copied ? (
+                <motion.span
+                  key="copied"
+                  initial={reducedMotion ? false : { scale: 0.7, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={reducedMotion ? undefined : { scale: 0.7, opacity: 0 }}
+                  transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 20 }}
+                  className="inline-flex items-center gap-1"
+                >
+                  <Check className="h-4 w-4" />
+                  <span>Copied</span>
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="copy"
+                  initial={reducedMotion ? false : { scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={reducedMotion ? undefined : { scale: 0.8, opacity: 0 }}
+                  transition={reducedMotion ? { duration: 0 } : { duration: 0.14 }}
+                  className="inline-flex items-center gap-1"
+                >
+                  <Copy className="h-4 w-4" />
+                  <span>Copy</span>
+                </motion.span>
+              )}
+            </AnimatePresence>
           </button>
         </div>
       </div>
@@ -392,7 +443,7 @@ function PrizeCard({
       animate={reducedMotion ? { opacity: 1, y: 0 } : undefined}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      className={`relative overflow-hidden rounded-2xl border ${ring} bg-card p-6`}
+      className={`surface-l1 edge-light relative overflow-hidden rounded-2xl border ${ring} p-6`}
     >
       <div className={`absolute inset-x-0 top-0 h-32 bg-gradient-to-b ${glow}`} aria-hidden />
       <div className="relative">
@@ -421,7 +472,7 @@ function PrizeCard({
 
 function Step({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
-    <div className="rounded-2xl glass p-5">
+    <div className="rounded-2xl glass edge-light p-5">
       <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary-ink">
         {icon}
       </div>
@@ -430,3 +481,46 @@ function Step({ icon, title, text }: { icon: ReactNode; title: string; text: str
     </div>
   );
 }
+
+function getMsUntilMidnightIst(): number {
+  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+  const nowIst = Date.now() + IST_OFFSET_MS;
+  const msInDay = 24 * 60 * 60 * 1000;
+  const remaining = msInDay - (nowIst % msInDay);
+  return remaining === 0 ? msInDay : remaining;
+}
+
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+  const s = String(totalSec % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
+function MidnightIstCountdown() {
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+  useEffect(() => {
+    setRemainingMs(getMsUntilMidnightIst());
+    const id = setInterval(() => setRemainingMs(getMsUntilMidnightIst()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const underHour = remainingMs !== null && remainingMs < 60 * 60 * 1000;
+  return (
+    <div
+      className={`mt-6 inline-flex flex-wrap items-center gap-2.5 rounded-full border px-4 py-2 text-xs font-semibold backdrop-blur-sm transition-colors ${
+        underHour
+          ? "ring-breathe-pill border-primary/60 bg-primary/10 text-foreground"
+          : "border-border/80 bg-card/70 text-muted-foreground"
+      }`}
+    >
+      <Clock className="h-3.5 w-3.5 text-primary-ink" aria-hidden="true" />
+      <span>Next Midnight IST draw in</span>
+      <span className="tabular-nums font-mono font-bold text-foreground">
+        {remainingMs === null ? "--:--:--" : formatCountdown(remainingMs)}
+      </span>
+    </div>
+  );
+}
+
