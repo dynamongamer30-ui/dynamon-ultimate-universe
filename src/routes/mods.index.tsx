@@ -1,11 +1,12 @@
 import { SavedSearches } from "@/components/SavedSearches";
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { Search, TrendingUp, Clock, Heart, Download, Star, Sparkles, X } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Search, SearchX, SlidersHorizontal, TrendingUp, Clock, Heart, Download, Star, Sparkles, X } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { BuildComparison } from "@/components/BuildComparison";
 import { ModCard } from "@/components/ModCard";
 import { ThemedSelect } from "@/components/ThemedSelect";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { formatCount, elementTheme, mods as catalogMods, type Element } from "@/lib/mods";
 import { compareVersions, sortByLatest } from "@/lib/versionSort";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -46,6 +47,7 @@ export const Route = createFileRoute("/mods/")({
 
 function ModsPage() {
   const { mods } = useSiteSettings();
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const search: DiscoverySearch = Route.useSearch();
   const navigate = Route.useNavigate();
   const compareSlugs = (search.compare?.split(",") ?? []).filter((slug) =>
@@ -157,7 +159,7 @@ function ModsPage() {
                 Search the vault
               </h2>
             </div>
-            <span className="rounded-full border border-border/80 bg-card/70 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+            <span className="tabular-nums rounded-full border border-border/80 bg-card/70 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
               {filtered.length} {filtered.length === 1 ? "build" : "builds"}
             </span>
           </div>
@@ -198,10 +200,10 @@ function ModsPage() {
                 key={s.id}
                 onClick={() => setSort(s.id)}
                 aria-pressed={sort === s.id}
-                className={`press touch-target inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                className={`press touch-target inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
                   sort === s.id
-                    ? "border-primary/60 bg-primary/10 text-primary-ink"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    ? "border-primary/60 bg-primary/15 text-primary-ink"
+                    : "border-border bg-card/80 text-muted-foreground hover:border-primary/35 hover:text-foreground"
                 }`}
               >
                 {s.icon} {s.label}
@@ -214,7 +216,7 @@ function ModsPage() {
         <div
           role="region"
           aria-label="Build filters"
-          className="filter-tray edge-light mt-5 space-y-3 rounded-xl border p-4"
+          className="filter-tray edge-light mt-5 space-y-3 rounded-2xl border bg-card/70 p-4 backdrop-blur-md"
         >
           <div
             className="flex flex-wrap items-center gap-2"
@@ -232,7 +234,7 @@ function ModsPage() {
                   key={el}
                   onClick={() => toggleElement(el)}
                   aria-pressed={active}
-                  className={`touch-target rounded-md border px-3 py-1 text-xs font-bold uppercase tracking-widest transition-colors ${active ? t.chip : "border-border bg-secondary text-muted-foreground hover:text-foreground"}`}
+                  className={`touch-target rounded-lg border px-3 py-1 text-xs font-bold uppercase tracking-widest transition-colors ${active ? t.chip : "border-border bg-secondary text-muted-foreground hover:text-foreground"}`}
                 >
                   {t.label}
                 </button>
@@ -252,7 +254,7 @@ function ModsPage() {
                 key={r}
                 onClick={() => setMinRating(r)}
                 aria-pressed={minRating === r}
-                className={`touch-target rounded-md border px-3 py-1 text-xs font-semibold transition-colors ${minRating === r ? "border-amber-400/50 bg-amber-500/10 text-amber-300" : "border-border bg-secondary text-muted-foreground hover:text-foreground"}`}
+                className={`tabular-nums touch-target rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${minRating === r ? "border-gold/50 bg-gold/15 text-gold" : "border-border bg-secondary text-muted-foreground hover:text-foreground"}`}
               >
                 {r === 0 ? "Any" : `${r}+`}
               </button>
@@ -277,7 +279,7 @@ function ModsPage() {
             {activeFilters > 0 && (
               <button
                 onClick={clearFilters}
-                className="touch-target ml-auto rounded-md px-3 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-400/10 hover:text-rose-200"
+                className="touch-target ml-auto rounded-md px-3 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10"
               >
                 Clear {activeFilters} filter{activeFilters > 1 ? "s" : ""}
               </button>
@@ -307,7 +309,7 @@ function ModsPage() {
                 type="button"
                 aria-label="Remove minimum rating filter"
                 onClick={() => setMinRating(0)}
-                className="touch-target inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300"
+                className="touch-target inline-flex items-center gap-1 rounded-full border border-[var(--gold)]/35 bg-[var(--gold)]/10 px-3 py-1 text-xs font-semibold text-[var(--gold)]"
               >
                 {minRating}+ rating
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -341,10 +343,29 @@ function ModsPage() {
           void navigate({ search: normalizeDiscoverySearch(preset), resetScroll: false })
         }
       />
-      <p id="mods-result-status" aria-live="polite" className="mt-5 text-sm text-muted-foreground">
-        {filtered.length} {filtered.length === 1 ? "build" : "builds"} found
-        {activeFilters > 0 || q ? " with the current discovery settings" : ""}.
-      </p>
+      <div
+        id="mods-result-status"
+        aria-live="polite"
+        className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
+      >
+        <span className="tabular-nums">
+          {filtered.length} {filtered.length === 1 ? "build" : "builds"} found
+          {activeFilters > 0 || q ? " with the current discovery settings" : ""}.
+        </span>
+        {(activeFilters > 0 || q.trim().length > 0) && (
+          <button
+            type="button"
+            onClick={() => {
+              setQ("");
+              clearFilters();
+            }}
+            className="touch-target inline-flex items-center gap-1 rounded-full border border-border/80 bg-card/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-ink"
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+            Clear all
+          </button>
+        )}
+      </div>
 
       <p className="mt-3 text-xs text-muted-foreground">
         Choose two or three builds to compare their versions, sizes and listed features.
@@ -353,26 +374,37 @@ function ModsPage() {
 
       {filtered.length === 0 ? (
         <div className="mt-8 rounded-3xl border border-dashed border-border bg-card/30 p-8 text-center sm:p-12">
+          <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl border border-border bg-card text-primary-ink">
+            <SearchX className="h-6 w-6" aria-hidden="true" />
+          </div>
           <p className="font-display text-lg font-bold uppercase tracking-tight">No builds found</p>
           <p className="mt-2 text-sm text-muted-foreground">
             Try a different search or clear the active filters.
           </p>
-          {(activeFilters > 0 || q) && (
-            <button
-              type="button"
-              onClick={() =>
-                updateSearch({
-                  q: undefined,
-                  elements: undefined,
-                  rating: undefined,
-                  version: undefined,
-                })
-              }
-              className="touch-target mt-5 inline-flex items-center justify-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold hover:border-primary/50 hover:text-foreground"
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            {(activeFilters > 0 || q) && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateSearch({
+                    q: undefined,
+                    elements: undefined,
+                    rating: undefined,
+                    version: undefined,
+                  })
+                }
+                className="touch-target inline-flex items-center justify-center rounded-xl border border-primary/45 bg-primary/15 px-4 py-2 text-sm font-semibold text-primary-ink hover:bg-primary/25"
+              >
+                Reset discovery
+              </button>
+            )}
+            <Link
+              to="/rewards"
+              className="touch-target inline-flex items-center justify-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:border-primary/40 hover:text-foreground"
             >
-              Reset discovery
-            </button>
-          )}
+              Visit Daily Rewards
+            </Link>
+          </div>
         </div>
       ) : (
         <section
@@ -399,6 +431,107 @@ function ModsPage() {
           ))}
         </section>
       )}
+
+      {/* One-Handed Floating Filter Pill (Mobile <768px) */}
+      <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-card/95 p-1.5 shadow-[var(--material-l3-shadow)] backdrop-blur-xl md:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileFilterOpen(true)}
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-sm"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Filters</span>
+          {activeFilters > 0 && (
+            <span className="tabular-nums rounded-full bg-background/25 px-1.5 py-0.5 text-[10px]">
+              {activeFilters}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => document.getElementById("mods-search")?.focus()}
+          aria-label="Jump to search"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+        >
+          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Search</span>
+        </button>
+      </div>
+
+      {/* Swipe-Down Mobile Filter BottomSheet */}
+      <BottomSheet
+        open={mobileFilterOpen}
+        onClose={() => setMobileFilterOpen(false)}
+        title="Filter & Sort Builds"
+        subtitle={`${filtered.length} matching builds`}
+      >
+        <div className="space-y-5">
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Element
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {DISCOVERY_ELEMENTS.map((el) => {
+                const active = elements.has(el);
+                const t = elementTheme[el];
+                return (
+                  <button
+                    key={el}
+                    type="button"
+                    onClick={() => toggleElement(el)}
+                    aria-pressed={active}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+                      active
+                        ? t.chip
+                        : "border-border bg-secondary text-muted-foreground"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Minimum Rating
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {[0, 4, 4.5, 4.7, 4.9].map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setMinRating(r)}
+                  className={`tabular-nums rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
+                    minRating === r
+                      ? "border-primary bg-primary/15 text-primary-ink"
+                      : "border-border bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {r === 0 ? "Any" : `${r}+`}
+                </button>
+              ))}
+            </div>
+          </div>
+          {activeFilters > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                updateSearch({
+                  q: undefined,
+                  elements: undefined,
+                  rating: undefined,
+                  version: undefined,
+                });
+                setMobileFilterOpen(false);
+              }}
+              className="w-full rounded-xl border border-border bg-background/60 py-2.5 text-xs font-bold text-foreground"
+            >
+              Reset all filters
+            </button>
+          )}
+        </div>
+      </BottomSheet>
     </PageShell>
   );
 }
