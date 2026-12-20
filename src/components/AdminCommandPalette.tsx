@@ -1,4 +1,3 @@
-++ b/src/components/AdminCommandPalette.tsx	2026-12-19 22:07:04.231194018 +0000
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
