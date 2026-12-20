@@ -1,11 +1,11 @@
-import dark from "@/assets/mods/dark.webp";
-import fire from "@/assets/mods/fire.webp";
-import thunder from "@/assets/mods/thunder.webp";
-import water from "@/assets/mods/water.webp";
-import earth from "@/assets/mods/earth.webp";
-import diamond from "@/assets/mods/diamond.webp";
-import gold from "@/assets/mods/gold.webp";
-import spirit from "@/assets/mods/spirit.webp";
+import dark from "@/assets/mods/dark.png";
+import fire from "@/assets/mods/fire.png";
+import thunder from "@/assets/mods/thunder.png";
+import water from "@/assets/mods/water.png";
+import earth from "@/assets/mods/earth.png";
+import diamond from "@/assets/mods/diamond.png";
+import gold from "@/assets/mods/gold.png";
+import spirit from "@/assets/mods/spirit.png";
 
 export type Element =
   "dark" | "fire" | "thunder" | "water" | "earth" | "diamond" | "gold" | "spirit";
