@@ -35,7 +35,7 @@ import { LevelBadge } from "@/components/LevelBadge";
 import { StreakBadge } from "@/components/StreakBadge";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { FeedbackPreferences } from "@/components/FeedbackPreferences";
-import { WebsiteThemeSelector } from "@/components/WebsiteThemeSelector";
+import { WebsiteThemeSelector, WebsiteColorModeToggle } from "@/components/WebsiteThemeSelector";
 import { GlobalCommandPalette, openCommandPalette } from "@/components/GlobalCommandPalette";
 import { openSiteGuide } from "@/components/SiteGuide";
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
@@ -171,6 +171,7 @@ export function Header() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <WebsiteColorModeToggle />
             <button
               type="button"
               onClick={() => {
