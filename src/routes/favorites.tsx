@@ -27,8 +27,8 @@ function FavoritesPage() {
 
   return (
     <PageShell>
-      <header className="route-hero edge-light rounded-2xl glass p-8 sm:p-12">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-rose-300">
+      <header className="route-hero edge-light rounded-3xl glass p-8 sm:p-12">
+        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary-ink">
           <Bookmark className="h-3.5 w-3.5" /> Your Vault
         </p>
         <h1 className="mt-3 font-display text-4xl font-black uppercase tracking-tight sm:text-5xl">
@@ -40,7 +40,7 @@ function FavoritesPage() {
       </header>
 
       {!user ? (
-        <div className="mt-10 rounded-3xl border border-dashed border-border bg-card/30 p-10 text-center text-muted-foreground">
+        <div className="surface-l1 edge-light mt-10 rounded-3xl border border-dashed border-border p-10 text-center text-muted-foreground">
           <Link to="/auth" className="font-semibold text-primary-ink hover:underline">
             Sign in
           </Link>{" "}
@@ -53,7 +53,7 @@ function FavoritesPage() {
           ))}
         </div>
       ) : error ? (
-        <div role="alert" className="mt-10 rounded-2xl border border-border bg-card p-8">
+        <div role="alert" className="surface-l1 edge-light mt-10 rounded-2xl border border-border p-8">
           <p>Could not load your saved mods.</p>
           <button
             type="button"
@@ -64,11 +64,11 @@ function FavoritesPage() {
           </button>
         </div>
       ) : favs.length === 0 && updating ? (
-        <p role="status" className="mt-10 rounded-2xl border border-border bg-card p-8">
+        <p role="status" className="surface-l1 edge-light mt-10 rounded-2xl border border-border p-8">
           Updating your vault…
         </p>
       ) : favs.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border bg-card/30 p-12 text-center">
+        <div className="surface-l1 edge-light mt-10 flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border p-12 text-center">
           <span
             className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary-ink"
             style={{ boxShadow: "var(--shadow-glow)" }}
