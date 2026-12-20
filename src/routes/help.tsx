@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Search, X } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { HELP_TOPICS } from "@/lib/helpTopics";
 import { pageSeoHead } from "@/lib/seo";
@@ -22,7 +23,7 @@ function Help() {
   );
   return (
     <PageShell>
-      <header className="route-hero">
+      <header className="route-hero edge-light rounded-3xl glass p-7 sm:p-10">
         <p className="text-xs font-bold uppercase tracking-widest text-primary-ink">
           Your field guide
         </p>
@@ -31,24 +32,47 @@ function Help() {
           New here? Start with the first topic, or search for the action you need. You can read this
           guide without signing in.
         </p>
-        <label className="mt-6 block text-sm">
-          Search the guide
-          <input
-            type="search"
-            disabled={!ready}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Try keys, claim, download or notifications"
-            className="control-input mt-2 min-h-12 w-full rounded-xl border px-4"
-          />
-        </label>
+        <div className="mt-6">
+          <label htmlFor="help-search" className="block text-sm font-medium">
+            Search the guide
+          </label>
+          <div className="relative mt-2">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              id="help-search"
+              type="search"
+              disabled={!ready}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Try keys, claim, download or notifications"
+              className="control-input min-h-12 w-full rounded-xl border pl-11 pr-11 outline-none transition-colors focus:border-primary"
+            />
+            {q && (
+              <button
+                type="button"
+                onClick={() => setQ("")}
+                aria-label="Clear guide search"
+                className="touch-target absolute right-1.5 top-1/2 grid -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
       </header>
-      <p role="status" className="mt-4 text-sm text-muted-foreground">
-        {topics.length} topics
+      <p role="status" className="tabular-nums mt-5 text-sm text-muted-foreground">
+        {topics.length} {topics.length === 1 ? "topic" : "topics"}
       </p>
       <div className="mt-6 grid gap-4">
         {topics.map((t) => (
-          <details key={t.id} id={t.id} className="rounded-2xl border border-border bg-card p-5">
+          <details
+            key={t.id}
+            id={t.id}
+            className="surface-l1 edge-light rounded-2xl border border-border/80 p-5 transition-colors hover:border-border-strong"
+          >
             <summary className="cursor-pointer font-display text-lg font-bold">{t.title}</summary>
             <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-muted-foreground">
               {t.steps.map((step) => (
@@ -57,7 +81,7 @@ function Help() {
             </ol>
             <Link
               to={t.link}
-              className="touch-target mt-4 inline-flex items-center rounded-xl border border-border px-4 py-2 text-sm font-semibold"
+              className="touch-target press mt-4 inline-flex items-center rounded-xl border border-border bg-card/80 px-4 py-2 text-sm font-semibold transition-colors hover:border-border-strong hover:bg-card"
             >
               Open this feature →
             </Link>
