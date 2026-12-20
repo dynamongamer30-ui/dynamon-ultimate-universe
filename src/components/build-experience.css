@@ -818,3 +818,48 @@ html[data-color-mode="light"] .royal-hero h1 .hero-title-highlight {
   -webkit-text-fill-color: var(--foreground, #101218) !important;
 }
 
+/* Homepage heading: semantic, opaque text only. No gradient clipping,
+   animated text paint, or browser-specific transparent fill dependency. */
+html .royal-hero .homepage-title {
+  display: block;
+  max-width: 100%;
+  color: var(--foreground, #171923);
+  opacity: 1;
+  visibility: visible;
+  overflow: visible;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-wrap: initial;
+}
+html .royal-hero .homepage-title-line {
+  display: block;
+  position: relative;
+  color: var(--foreground, #171923) !important;
+  -webkit-text-fill-color: var(--foreground, #171923) !important;
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+}
+html[data-color-mode="dark"] .royal-hero .homepage-title-line {
+  color: var(--foreground, #f5f5f5) !important;
+  -webkit-text-fill-color: var(--foreground, #f5f5f5) !important;
+}
+html[data-color-mode="light"] .royal-hero .homepage-title-line {
+  color: var(--foreground, #171923) !important;
+  -webkit-text-fill-color: var(--foreground, #171923) !important;
+}
+@media (max-width: 767px) {
+  html .royal-hero .homepage-title {
+    max-width: 100%;
+    font-size: clamp(1.75rem, 8vw, 3rem);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+  }
+}
+
