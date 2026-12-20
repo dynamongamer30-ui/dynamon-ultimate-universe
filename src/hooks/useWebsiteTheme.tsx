@@ -28,13 +28,13 @@ export function WebsiteThemeProvider({ children }: { children: ReactNode }) {
   const config = useMemo(() => normalizeWebsiteAppearance(websiteAppearance), [websiteAppearance]);
   const [selected, setSelected] = useState<WebsiteThemeId | null>(null);
   const [preview, setPreview] = useState<Preview>(null);
-  const [colorMode, setColorModeState] = useState<WebsiteColorMode>("dark");
+  const [colorMode, setColorModeState] = useState<WebsiteColorMode>("light");
   useEffect(() => {
     const restore = () => {
       try {
         const value = localStorage.getItem(WEBSITE_THEME_STORAGE);
         setSelected(isWebsiteTheme(value) ? value : null);
-        setColorModeState(isWebsiteColorMode(localStorage.getItem(WEBSITE_COLOR_MODE_STORAGE)) ? localStorage.getItem(WEBSITE_COLOR_MODE_STORAGE) as WebsiteColorMode : "dark");
+        setColorModeState(isWebsiteColorMode(localStorage.getItem(WEBSITE_COLOR_MODE_STORAGE)) ? localStorage.getItem(WEBSITE_COLOR_MODE_STORAGE) as WebsiteColorMode : "light");
       } catch {
         setSelected(null);
         setColorModeState("dark");
