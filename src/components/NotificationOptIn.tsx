@@ -302,7 +302,7 @@ function AccountPreferences({ user }: { user: User }) {
                     />
                   </fieldset>
                   {error && (
-                    <p role="alert" className="mt-4 text-sm text-rose-300">
+                    <p role="alert" className="mt-4 text-sm text-destructive">
                       Could not finish saving. Some changes may already be saved. Your choices are
                       still here; retry to finish.
                     </p>
