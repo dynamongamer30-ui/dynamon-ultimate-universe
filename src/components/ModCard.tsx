@@ -1,20 +1,23 @@
 import { BuildUpdateIndicator } from "@/hooks/useBuildActivity";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
 import { Link } from "@tanstack/react-router";
 import "./build-experience.css";
 import { motion } from "motion/react";
 
-import { Download, Heart, MessageSquare, Star, TrendingUp } from "lucide-react";
+import { Columns3, Download, Heart, Link2, LockOpen, MessageSquare, Star, TrendingUp, X } from "lucide-react";
 import type { Mod } from "@/lib/mods";
 import { formatCount, elementTheme } from "@/lib/mods";
 import { useAuth } from "@/hooks/useAuth";
 import { useLikes } from "@/hooks/useLikes";
+import { useFavorites } from "@/hooks/useFavorites";
 import { useGamification } from "@/hooks/useGamification";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { playClick, playSoft, playHover } from "@/lib/sound";
+import { haptic, playClick, playSoft, playHover, playToggle } from "@/lib/sound";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
+
+const prefetchedArtwork = new Set<string>();
 
 export function ModCard({
   mod,
@@ -32,6 +35,10 @@ export function ModCard({
   comparison?: { selected: boolean; disabled: boolean; toggle: () => void };
 }) {
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const longPressTimer = useRef<number | null>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  const [swipeDx, setSwipeDx] = useState(0);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const { user } = useAuth();
   const reducedMotion = useReducedMotionPreference();
   const navigate = useNavigate();
@@ -39,12 +46,107 @@ export function ModCard({
   const theme = elementTheme[mod.element];
   const Heading = headingLevel;
   const { has, toggle } = useLikes();
+  const { has: isFavorited, toggle: toggleFavorite } = useFavorites();
   const liked = has(mod.slug);
+  const favorited = isFavorited(mod.slug);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
+    };
+  }, []);
+
+  const prefetchArtwork = () => {
+    if (typeof window === "undefined" || prefetchedArtwork.has(mod.image)) return;
+    prefetchedArtwork.add(mod.image);
+    const img = new Image();
+    img.src = mod.image;
+  };
 
   // mod.baseLikes / mod.downloads already come from useSiteSettings fully
   // merged (owner seed + real DB counts) — no local/fake math needed here.
   const totalLikes = mod.baseLikes;
   const totalDownloads = mod.downloads;
+
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (swipeStart.current && e.pointerType === "touch") {
+      const dx = e.clientX - swipeStart.current.x;
+      const dy = e.clientY - swipeStart.current.y;
+      if (Math.abs(dy) > 18 || Math.abs(dx) > 14) {
+        if (longPressTimer.current !== null) {
+          window.clearTimeout(longPressTimer.current);
+          longPressTimer.current = null;
+        }
+      }
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+        setSwipeDx(Math.max(-96, Math.min(96, dx)));
+      }
+    }
+    if (reducedMotion || e.pointerType === "touch") return;
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const tiltY = ((px - 0.5) * 10).toFixed(2);
+    const tiltX = ((0.5 - py) * 10).toFixed(2);
+    el.style.setProperty("--tilt-x", `${tiltX}deg`);
+    el.style.setProperty("--tilt-y", `${tiltY}deg`);
+    el.style.setProperty("--lift-y", "-4px");
+    el.style.setProperty("--glint-x", `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty("--glint-y", `${(py * 100).toFixed(1)}%`);
+  };
+
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "touch") return;
+    swipeStart.current = { x: e.clientX, y: e.clientY };
+    longPressTimer.current = window.setTimeout(() => {
+      haptic(15);
+      playSoft();
+      setQuickMenuOpen(true);
+      swipeStart.current = null;
+      setSwipeDx(0);
+    }, 520);
+  };
+
+  const handleCardPointerUp = async () => {
+    if (longPressTimer.current !== null) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    if (swipeDx > 64) {
+      haptic(12);
+      playToggle(!favorited);
+      if (!user) {
+        navigate({ to: "/auth" });
+      } else {
+        await toggleFavorite(mod.slug);
+        toast.success(favorited ? "Removed from favorites" : "Saved to favorites");
+      }
+    } else if (swipeDx < -64 && comparison && (!comparison.disabled || comparison.selected)) {
+      haptic(12);
+      playToggle(!comparison.selected);
+      comparison.toggle();
+      toast.success(comparison.selected ? "Removed from compare" : "Added to compare");
+    }
+    swipeStart.current = null;
+    setSwipeDx(0);
+  };
+
+  const handleCardPointerLeave = () => {
+    if (longPressTimer.current !== null) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    swipeStart.current = null;
+    setSwipeDx(0);
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.setProperty("--tilt-x", "0deg");
+    el.style.setProperty("--tilt-y", "0deg");
+    el.style.setProperty("--lift-y", "0px");
+  };
 
   const toggleLike = async () => {
     if (!user) {
@@ -84,6 +186,7 @@ export function ModCard({
 
   return (
     <motion.article
+      ref={cardRef}
       initial={reducedMotion ? false : { opacity: 0, y: 30 }}
       animate={reducedMotion ? { opacity: 1, y: 0 } : undefined}
       whileInView={{ opacity: 1, y: 0 }}
@@ -93,10 +196,122 @@ export function ModCard({
           ? { duration: 0 }
           : { type: "spring", stiffness: 100, damping: 18, delay: index * 0.05 }
       }
-      onMouseEnter={playHover}
-      className="mod-card edge-light group relative flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-surface)] border border-border bg-card transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-primary/45"
-      style={{ boxShadow: featured ? theme.glow : "var(--shadow-card)" }}
+      onMouseEnter={() => {
+        playHover();
+        prefetchArtwork();
+      }}
+      onFocus={prefetchArtwork}
+      onPointerDown={handleCardPointerDown}
+      onPointerMove={handleCardPointerMove}
+      onPointerUp={handleCardPointerUp}
+      onPointerCancel={handleCardPointerLeave}
+      onPointerLeave={handleCardPointerLeave}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setQuickMenuOpen((v) => !v);
+      }}
+      className={`mod-card mod-card-3d edge-light group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card/95 hover:border-primary/50 ${
+        featured
+          ? "border-primary/70 ring-2 ring-primary/65 ring-offset-2 ring-offset-background"
+          : "border-border/90"
+      }`}
+      style={{
+        boxShadow: featured ? theme.glow : "var(--shadow-card)",
+        transform: swipeDx !== 0 ? `translateX(${swipeDx}px)` : undefined,
+      }}
     >
+      {/* Swipe gesture visual feedback pills */}
+      {swipeDx > 24 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 z-30 flex -translate-y-1/2 items-center gap-1.5 rounded-full border border-[var(--success)]/50 bg-card/95 px-3 py-1.5 text-xs font-bold text-[var(--success)] shadow-lg"
+        >
+          <Heart className="h-3.5 w-3.5 fill-current" />
+          <span>{favorited ? "Unfavorite" : "Favorite"}</span>
+        </div>
+      )}
+      {swipeDx < -24 && comparison && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-1/2 z-30 flex -translate-y-1/2 items-center gap-1.5 rounded-full border border-primary/50 bg-card/95 px-3 py-1.5 text-xs font-bold text-primary-ink shadow-lg"
+        >
+          <Columns3 className="h-3.5 w-3.5" />
+          <span>{comparison.selected ? "Remove" : "Compare"}</span>
+        </div>
+      )}
+
+      {/* Long-press Radial / Quick Action Overlay */}
+      {quickMenuOpen && (
+        <div
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 bg-[var(--overlay-scrim)] p-4 backdrop-blur-md"
+          onClick={() => setQuickMenuOpen(false)}
+        >
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary-ink">
+            Quick Actions
+          </p>
+          <div className="grid w-full max-w-[220px] grid-cols-2 gap-2" onClick={(e) => e.stopPropagation()}>
+            <Link
+              to="/mods/$slug"
+              params={{ slug: mod.slug }}
+              onClick={() => setQuickMenuOpen(false)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-3 py-2 text-xs font-semibold text-foreground hover:bg-primary/30"
+            >
+              <LockOpen className="h-3.5 w-3.5" />
+              Unlock
+            </Link>
+            {comparison && (
+              <button
+                type="button"
+                disabled={comparison.disabled && !comparison.selected}
+                onClick={() => {
+                  comparison.toggle();
+                  setQuickMenuOpen(false);
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card/90 px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/50 disabled:opacity-40"
+              >
+                <Columns3 className="h-3.5 w-3.5" />
+                {comparison.selected ? "Added" : "Compare"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={async () => {
+                if (!user) navigate({ to: "/auth" });
+                else await toggleFavorite(mod.slug);
+                setQuickMenuOpen(false);
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card/90 px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/50"
+            >
+              <Heart className={`h-3.5 w-3.5 ${favorited ? "fill-current text-[var(--destructive)]" : ""}`} />
+              {favorited ? "Saved" : "Favorite"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                share();
+                setQuickMenuOpen(false);
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card/90 px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/50"
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              Copy Link
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setQuickMenuOpen(false)}
+            aria-label="Close quick actions"
+            className="mt-1 inline-flex items-center gap-1 rounded-full border border-border/80 bg-card/90 px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-3 w-3" /> Close
+          </button>
+        </div>
+      )}
+
+      <div
+        className="mod-card-glint pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        aria-hidden="true"
+      />
       {/* Swipe the artwork to open details; download authorization stays in its existing flow. */}
       <Link
         to="/mods/$slug"
@@ -142,21 +357,21 @@ export function ModCard({
         <div className="absolute inset-0 z-10 bg-[var(--artwork-overlay)]" aria-hidden="true" />
 
         <div
-          className={`absolute left-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-black uppercase tracking-[0.2em] ${theme.chip}`}
+          className={`mod-card-z-badge absolute left-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-black uppercase tracking-[0.18em] backdrop-blur-sm ${theme.chip}`}
         >
           {theme.label}
         </div>
-        <div className="absolute right-4 top-4 z-20 flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-md bg-background/80 px-2 py-1 text-xs font-bold backdrop-blur-sm">
+        <div className="mod-card-z-badge absolute right-4 top-4 z-20 flex items-center gap-1.5">
+          <span className="tabular-nums inline-flex items-center gap-1 rounded-lg border border-border/60 bg-background/80 px-2.5 py-1 text-xs font-bold backdrop-blur-md">
             <Star className="h-3 w-3 fill-gold text-gold" />
             {mod.baseRating.toFixed(1)}
           </span>
-          <span className="rounded-md bg-background/80 px-2 py-1 text-xs font-bold uppercase tracking-wider text-primary-ink backdrop-blur-sm">
+          <span className="tabular-nums rounded-lg border border-border/60 bg-background/80 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-primary-ink backdrop-blur-md">
             v{mod.version}
           </span>
         </div>
         {featured && (
-          <div className="absolute bottom-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-black uppercase tracking-[0.2em] text-primary-foreground">
+          <div className="mod-card-z-badge absolute bottom-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1 text-xs font-black uppercase tracking-[0.18em] text-primary-foreground shadow-sm">
             <TrendingUp className="h-3 w-3" /> {badge}
           </div>
         )}
