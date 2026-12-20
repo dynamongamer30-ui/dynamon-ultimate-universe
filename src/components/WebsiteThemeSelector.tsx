@@ -24,10 +24,7 @@ export function WebsiteThemeSelector() {
 
   return (
     <>
-      <div className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-card/75 p-1" role="group" aria-label="Website color mode">
-        <button type="button" onClick={() => { playClick(); setColorMode("light"); }} aria-label="Use light mode" aria-pressed={colorMode === "light"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${colorMode === "light" ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Sun className="h-4 w-4" aria-hidden="true" /><span>Light</span></button>
-        <button type="button" onClick={() => { playClick(); setColorMode("dark"); }} aria-label="Use dark mode" aria-pressed={colorMode === "dark"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${colorMode === "dark" ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Moon className="h-4 w-4" aria-hidden="true" /><span>Dark</span></button>
-      </div>
+
 
       {/* Mobile (<768px): Thumb-zone BottomSheet trigger */}
       <button
@@ -147,5 +144,16 @@ export function WebsiteThemeSelector() {
         </div>
       </BottomSheet>
     </>
+  );
+}
+
+
+export function WebsiteColorModeToggle() {
+  const { colorMode, setColorMode } = useWebsiteTheme();
+  return (
+    <div className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-card/75 p-1" role="group" aria-label="Website color mode">
+      <button type="button" onClick={() => { playClick(); setColorMode("light"); }} aria-label="Use light mode" aria-pressed={colorMode === "light"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${colorMode === "light" ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Sun className="h-4 w-4" aria-hidden="true" /><span>Light</span></button>
+      <button type="button" onClick={() => { playClick(); setColorMode("dark"); }} aria-label="Use dark mode" aria-pressed={colorMode === "dark"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${colorMode === "dark" ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Moon className="h-4 w-4" aria-hidden="true" /><span>Dark</span></button>
+    </div>
   );
 }
