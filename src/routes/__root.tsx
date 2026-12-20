@@ -24,7 +24,7 @@ import { SITE_URL, canonicalUrl, organizationJsonLd, websiteJsonLd } from "@/lib
 import { DailyCheckIn } from "@/components/DailyCheckIn";
 import { SiteSettingsProvider } from "@/hooks/useSiteSettings";
 import { WebsiteThemeProvider } from "@/hooks/useWebsiteTheme";
-import { WEBSITE_THEMES, WEBSITE_THEME_STORAGE } from "@/lib/websiteThemes";
+import { WEBSITE_THEMES, WEBSITE_THEME_STORAGE, WEBSITE_COLOR_MODE_STORAGE } from "@/lib/websiteThemes";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { GamificationProvider } from "@/hooks/useGamification";
 import { OwnerReturnRedirect } from "@/components/OwnerReturnRedirect";
@@ -172,7 +172,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       organizationJsonLd(),
       websiteJsonLd(),
       {
-        children: `try{const t=localStorage.getItem(${JSON.stringify(WEBSITE_THEME_STORAGE)});if(${JSON.stringify(WEBSITE_THEMES.map((theme) => theme.id))}.includes(t))document.documentElement.dataset.websiteTheme=t}catch{}`,
+        children: `try{const t=localStorage.getItem(${JSON.stringify(WEBSITE_THEME_STORAGE)});if(${JSON.stringify(WEBSITE_THEMES.map((theme) => theme.id))}.includes(t))document.documentElement.dataset.websiteTheme=t;const m=localStorage.getItem(${JSON.stringify(WEBSITE_COLOR_MODE_STORAGE)});document.documentElement.dataset.colorMode=m==="light"?"light":"dark"}catch{}`,
       },
     ],
     links: [
