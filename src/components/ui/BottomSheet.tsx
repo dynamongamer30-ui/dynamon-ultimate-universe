@@ -80,7 +80,7 @@ export function BottomSheet({
       <div
         ref={sheetRef}
         className={cn(
-          "relative z-10 flex max-h-[86dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-border bg-card text-foreground shadow-[var(--material-l3-shadow)] transition-transform duration-200 sm:rounded-3xl",
+          "relative z-[var(--z-modal)] flex max-h-[86dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-border bg-card text-foreground shadow-[var(--material-l3-shadow)] transition-transform duration-200 sm:rounded-3xl",
           className,
         )}
         style={{
