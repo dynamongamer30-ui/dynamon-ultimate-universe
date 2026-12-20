@@ -351,7 +351,6 @@ export function ModCard({
           sizes="(min-width: 640px) 50vw, 100vw"
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
         />
-        <div className="absolute inset-0 z-10 bg-[var(--artwork-overlay)]" aria-hidden="true" />
         <span className="mod-card-version tabular-nums">v{mod.version}</span>
       </Link>
 
