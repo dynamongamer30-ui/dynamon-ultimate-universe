@@ -699,14 +699,13 @@ html[data-website-theme] .royal-hero h1 .text-gradient {
 
 /* Keep the artwork itself visible; avoid the heavy fog/smoke wash. */
 html[data-website-theme] .mod-card .build-artwork::after {
-  height: 12% !important;
-  background: linear-gradient(180deg, transparent 0%, rgb(7 10 14 / 14%) 100%) !important;
+  content: none !important;
 }
 html[data-website-theme] .mod-card .build-artwork > img {
   filter: none !important;
 }
-html[data-website-theme] .mod-card .build-artwork > .bg-\[var\(--artwork-overlay\)\] {
-  background: linear-gradient(180deg, transparent 72%, rgb(7 10 14 / 12%)) !important;
+html[data-website-theme] .mod-card .build-artwork > .bg-\\[var\\(--artwork-overlay\\)\\] {
+  display: none !important;
 }
 html[data-website-theme] .featured-build-panel::after {
   background: none !important;
@@ -722,13 +721,13 @@ html[data-website-theme] .mod-card-version {
   z-index: 20;
   display: inline-flex;
   align-items: center;
-  border: 1px solid rgb(255 255 255 / 42%);
+  border: 1px solid rgb(255 255 255 / 48%);
   border-radius: 0.65rem;
-  background: rgb(8 12 18 / 76%);
+  background: rgb(8 12 18 / 82%);
   color: #ffffff;
-  padding: 0.35rem 0.6rem;
-  font-size: 0.72rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(6px);
 }
