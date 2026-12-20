@@ -14,7 +14,7 @@ import { playClick } from "@/lib/sound";
 
 export function WebsiteThemeSelector() {
   const id = useId();
-  const { theme, colorMode, setColorMode, config, setTheme } = useWebsiteTheme();
+  const { theme, config, setTheme } = useWebsiteTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const enabledThemes = WEBSITE_THEMES.filter((option) =>
