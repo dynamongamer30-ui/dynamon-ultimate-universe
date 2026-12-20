@@ -471,3 +471,72 @@ html[data-website-theme="royal-black"] .comparison-open {
     transform: none;
   }
 }
+
+
+/* Round 01 responsive hero integration — retains existing semantic theme tokens. */
+.royal-hero {
+  padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+.featured-build-copy small {
+  font-size: 0.75rem;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .featured-build-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .featured-build-art {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    height: 100%;
+    min-height: 100%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .featured-build-copy {
+    grid-column: 2;
+    padding: 1.25rem 1.25rem 0.5rem;
+  }
+
+  .featured-build-action {
+    grid-column: 2;
+    align-self: end;
+    padding: 0.75rem 1.25rem 1.25rem;
+  }
+}
+
+@media (min-width: 1536px) {
+  .royal-hero-grid {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: clamp(3rem, 4vw, 4.5rem);
+  }
+
+  .featured-build-art {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .royal-hero {
+    padding-block: 1rem;
+  }
+
+  .featured-build-art {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featured-build-art,
+  .featured-build-panel {
+    transition: none !important;
+  }
+
+  .featured-build-panel:hover .featured-build-art {
+    transform: none;
+  }
+}
