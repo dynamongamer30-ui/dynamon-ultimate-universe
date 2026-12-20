@@ -47,7 +47,7 @@ function Contact() {
           </div>
         </div>
 
-        <form onSubmit={submit} className="edge-light min-w-0 rounded-2xl glass p-6 sm:p-8">
+        <form onSubmit={submit} className="edge-light min-w-0 rounded-3xl glass p-6 sm:p-8">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="contact-name" className="sr-only">
@@ -61,7 +61,7 @@ function Contact() {
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Your name"
-                className="control-input w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-primary"
+                className="control-input w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:border-primary"
               />
             </div>
             <div>
@@ -77,7 +77,7 @@ function Contact() {
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="Your email (so we can reply)"
-                className="control-input w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-primary"
+                className="control-input w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:border-primary"
               />
             </div>
           </div>
@@ -92,12 +92,13 @@ function Contact() {
             value={form.message}
             onChange={(e) => setForm({ ...form, message: e.target.value })}
             placeholder="Which mod, which phone, and what happened?"
-            className="control-input mt-4 w-full resize-none rounded-xl border px-4 py-3 text-sm outline-none focus:border-primary"
+            className="control-input mt-4 w-full resize-none rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:border-primary"
           />
           <button
             type="submit"
             onMouseDown={playClick}
-            className="press mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter] hover:brightness-110"
+            className="press mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter] hover:brightness-110"
+            style={{ background: "var(--gradient-primary)" }}
           >
             <Send className="h-4 w-4" /> Open email draft
           </button>
