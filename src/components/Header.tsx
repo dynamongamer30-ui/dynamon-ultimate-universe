@@ -225,7 +225,7 @@ export function Header() {
             <Link
               to={user ? "/profile" : "/auth"}
               aria-label={user ? "Profile" : "Sign in"}
-              className={`account-trigger grid shrink-0 place-items-center overflow-hidden rounded-xl transition-transform hover:scale-[1.03] ${
+              className={`account-trigger hidden sm:grid shrink-0 place-items-center overflow-hidden rounded-xl transition-transform hover:scale-[1.03] ${
                 user
                   ? `dual-ring-halo-sm rounded-full ${streak.current >= 7 ? "state-gold" : ""}`
                   : "border border-border bg-card/80 text-foreground hover:border-primary/45"
@@ -402,6 +402,17 @@ export function Header() {
             className="royal-menu max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain border-t border-border bg-background pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
           >
             <div className="royal-menu-inner flex flex-col gap-1 px-4 py-3 sm:px-6">
+              {user && (
+                <div className="mb-2 flex items-center justify-between gap-3 border-b border-border/60 pb-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <LevelBadge compact />
+                    {streak.current > 0 && <StreakBadge compact />}
+                  </div>
+                  <Link to="/profile" onClick={() => setOpen(false)} className="touch-target inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm">
+                    <UserIcon className="h-4 w-4" /> Profile
+                  </Link>
+                </div>
+              )}
               <div className="mb-2 flex flex-wrap items-center gap-3 border-b border-border/60 pb-3">
                 <WebsiteThemeSelector />
                 <FeedbackPreferences />
@@ -564,7 +575,7 @@ export function Header() {
       {user && (
         <div
           aria-label="Trainer progress"
-          className="relative site-chrome border-b border-border/50 bg-background"
+          className="relative site-chrome hidden border-b border-border/50 bg-background sm:block"
         >
           <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-sm sm:gap-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
