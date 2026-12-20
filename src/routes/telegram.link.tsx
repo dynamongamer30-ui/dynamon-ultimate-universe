@@ -1,9 +1,11 @@
 import { useAuth } from "@/hooks/useAuth";
+import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/PageShell";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { Bot, CheckCircle2, Globe, KeyRound, Loader2, ShieldCheck, XCircle } from "lucide-react";
 
 export const Route = createFileRoute("/telegram/link")({
   ssr: false,
@@ -34,6 +36,7 @@ const ERROR_TEXT: Record<string, string> = {
 
 function TelegramLinkPage() {
   const { user, loading } = useAuth();
+  const reducedMotion = useReducedMotionPreference();
   const navigate = useNavigate();
   const attempted = useRef(false);
   const [token, setToken] = useState<string | null>(null);
@@ -109,23 +112,87 @@ function TelegramLinkPage() {
             Only approve if you started this link yourself in the bot.
           </p>
 
+          {/* Live Telegram Pairing Nodes + 2D Packet-Flow Visualizer */}
+          <div
+            aria-label="Telegram pairing flow"
+            className="mt-6 flex items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/50 px-4 py-4 sm:px-6"
+          >
+            {[
+              { label: "Browser", Icon: Globe, active: true },
+              { label: "Token", Icon: KeyRound, active: busy || done },
+              { label: "Telegram Bot", Icon: Bot, active: done },
+            ].map((node, idx) => {
+              const ringClass = done
+                ? "dual-ring-halo-sm state-success"
+                : !busy && error
+                  ? "dual-ring-halo-sm state-error"
+                  : node.active
+                    ? "dual-ring-halo-sm"
+                    : "border border-border bg-card";
+              const NodeIcon = node.Icon;
+              return (
+                <div key={node.label} className="contents">
+                  <div className="flex flex-col items-center gap-1.5">
+                    <div className={ringClass}>
+                      <div className="dual-ring-inner grid h-11 w-11 place-items-center text-foreground">
+                        <NodeIcon
+                          className={`h-5 w-5 ${
+                            done
+                              ? "text-[var(--success)]"
+                              : !busy && error
+                                ? "text-destructive"
+                                : "text-primary-ink"
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-semibold text-muted-foreground">
+                      {node.label}
+                    </span>
+                  </div>
+                  {idx < 2 && (
+                    <div className="relative mx-1 h-1 flex-1 overflow-hidden rounded-full bg-border">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          done
+                            ? "w-full bg-[var(--success)]"
+                            : busy
+                              ? "w-2/3 animate-pulse bg-primary"
+                              : "w-1/3 bg-destructive/60"
+                        }`}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
           {busy ? (
             <div role="status" className="mt-8 flex items-center gap-3 text-sm text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
               Approving the link…
             </div>
           ) : done ? (
-            <div className="mt-8 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-              <p className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
+            <motion.div
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.96, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 22 }}
+              className="mt-8 rounded-xl border border-[var(--success)]/35 bg-[var(--success)]/10 p-4"
+            >
+              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--success)]">
                 <CheckCircle2 className="h-4 w-4" /> Telegram is now linked
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
                 You can close this page and return to the bot. It will confirm the link.
               </p>
-            </div>
+            </motion.div>
           ) : (
-            <div className="mt-8 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4">
-              <p role="alert" className="flex items-start gap-2 text-sm text-rose-300">
+            <div
+              className={`mt-8 rounded-xl border border-destructive/35 bg-destructive/10 p-4 ${!reducedMotion ? "ritual-shake" : ""}`}
+            >
+              <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
               </p>
             </div>
