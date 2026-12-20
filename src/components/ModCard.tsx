@@ -337,9 +337,6 @@ export function ModCard({
           }
         }}
       >
-        <span className="swipe-hint" aria-hidden="true">
-          Swipe to explore →
-        </span>
         <div
           className="absolute inset-0 z-10 opacity-30 mix-blend-overlay transition-opacity duration-300 group-hover:opacity-55"
           style={{ background: theme.gradient }}
@@ -355,18 +352,7 @@ export function ModCard({
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
         />
         <div className="absolute inset-0 z-10 bg-[var(--artwork-overlay)]" aria-hidden="true" />
-
-        <div
-          className={`mod-card-z-badge absolute left-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-black uppercase tracking-[0.18em] backdrop-blur-sm ${theme.chip}`}
-        >
-          {theme.label}
-        </div>
         <span className="mod-card-version tabular-nums">v{mod.version}</span>
-        {featured && (
-          <div className="mod-card-z-badge absolute bottom-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1 text-xs font-black uppercase tracking-[0.18em] text-primary-foreground shadow-sm">
-            <TrendingUp className="h-3 w-3" /> {badge}
-          </div>
-        )}
       </Link>
 
       <div className="relative flex flex-1 flex-col p-5 sm:p-6">
