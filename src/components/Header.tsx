@@ -144,8 +144,8 @@ export function Header() {
     const keepFocusInside = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || !panel) return;
       const items = Array.from(panel.querySelectorAll<HTMLElement>(
-        'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"])',
-      )).filter((item) => item.getClientRects().length > 0);
+        'a[href]:not([tabindex="-1"]), area[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
+      )).filter((item) => item.getClientRects().length > 0 && !item.hasAttribute("disabled") && item.getAttribute("aria-hidden") !== "true");
       if (!items.length) {
         event.preventDefault();
         panel.focus();
@@ -164,6 +164,22 @@ export function Header() {
     document.addEventListener("keydown", keepFocusInside);
     return () => document.removeEventListener("keydown", keepFocusInside);
   }, [open]);
+
+  useEffect(() => {
+    if (!exploreOpen && !accountOpen) return;
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      const insideExplore = explorePanelRef.current?.contains(target) || exploreButtonRef.current?.contains(target);
+      const insideAccount = accountPanelRef.current?.contains(target) || accountButtonRef.current?.contains(target);
+      if (!insideExplore && !insideAccount) {
+        setExploreOpen(false);
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+  }, [exploreOpen, accountOpen]);
 
   useEffect(() => {
     if (!exploreOpen && !accountOpen) return;
