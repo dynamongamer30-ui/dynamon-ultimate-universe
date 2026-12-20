@@ -139,7 +139,7 @@ function Index() {
                   to="/mods"
                   onMouseDown={playClick}
                   onMouseEnter={playHover}
-                  className="press touch-target group inline-flex items-center gap-2 rounded-xl border border-primary/45 bg-primary px-6 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter,box-shadow] hover:brightness-110 hover:shadow-[0_0_34px_-8px_oklch(0.66_0.21_318_/_0.8)]"
+                  className="press touch-target group inline-flex items-center gap-2 rounded-xl border border-primary/45 bg-primary px-6 py-3 text-sm font-bold text-primary-foreground glow-primary transition-[filter,box-shadow] hover:brightness-110 hover:shadow-[var(--shadow-glow)]"
                 >
                   {branding.primaryCta}
                   <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -147,7 +147,7 @@ function Index() {
                 {branding.secondaryCta && (
                   <Link
                     to="/help"
-                    className="touch-target inline-flex items-center rounded-xl border border-border px-5 py-3 text-sm font-semibold"
+                    className="touch-target inline-flex items-center rounded-xl border border-border bg-card/60 px-5 py-3 text-sm font-semibold backdrop-blur-sm transition-colors hover:border-primary/45 hover:bg-card/90"
                   >
                     {branding.secondaryCta}
                   </Link>
