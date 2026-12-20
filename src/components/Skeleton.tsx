@@ -11,16 +11,18 @@ export function Skeleton({
   );
 }
 
-/** A skeleton shaped like a standard content card, for list/grid loading states. */
+/** A skeleton shaped like a standard ModCard (aspect-[16/10] media + footer) to prevent layout shift. */
 export function SkeletonCard() {
   return (
     <div
-      className="material-l1 rounded-[var(--radius-surface)] border p-4"
+      className="material-l1 overflow-hidden rounded-2xl border"
       aria-label="Loading build"
     >
-      <Skeleton className="h-9 w-9" />
-      <Skeleton className="mt-3 h-4 w-2/3" />
-      <Skeleton className="mt-2 h-3 w-1/2" />
+      <Skeleton className="aspect-[16/10] w-full rounded-none" />
+      <div className="p-4">
+        <Skeleton className="h-5 w-2/3" />
+        <Skeleton className="mt-2 h-4 w-1/2" />
+      </div>
     </div>
   );
 }
