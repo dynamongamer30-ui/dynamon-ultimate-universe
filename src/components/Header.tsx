@@ -67,6 +67,9 @@ export function Header() {
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const exploreButtonRef = useRef<HTMLButtonElement>(null);
+  const explorePanelRef = useRef<HTMLDivElement>(null);
+  const accountPanelRef = useRef<HTMLDivElement>(null);
+  const mobilePanelRef = useRef<HTMLDivElement>(null);
   useEffect(() => subscribeToFeedbackPreference(setFeedbackPref), []);
   useEffect(() => {
     setOpen(false);
@@ -123,6 +126,58 @@ export function Header() {
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [searchOpen, open, exploreOpen, accountOpen]);
+
+  useEffect(() => {
+    const panel = exploreOpen ? explorePanelRef.current : accountOpen ? accountPanelRef.current : null;
+    if (panel) {
+      const first = panel.querySelector<HTMLElement>('a[href], button:not([disabled])');
+      first?.focus();
+    }
+  }, [exploreOpen, accountOpen]);
+
+  useEffect(() => {
+    if (!open) return;
+    const panel = mobilePanelRef.current;
+    const first = panel?.querySelector<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])');
+    first?.focus();
+
+    const keepFocusInside = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(
+        'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"])',
+      )).filter((item) => item.getClientRects().length > 0);
+      if (!items.length) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+      const firstItem = items[0];
+      const lastItem = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === firstItem || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        lastItem.focus();
+      } else if (!event.shiftKey && (document.activeElement === lastItem || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        firstItem.focus();
+      }
+    };
+    document.addEventListener("keydown", keepFocusInside);
+    return () => document.removeEventListener("keydown", keepFocusInside);
+  }, [open]);
+
+  useEffect(() => {
+    if (!exploreOpen && !accountOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (explorePanelRef.current?.contains(target) || exploreButtonRef.current?.contains(target) ||
+          accountPanelRef.current?.contains(target) || accountButtonRef.current?.contains(target)) return;
+      setExploreOpen(false);
+      setAccountOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [exploreOpen, accountOpen]);
 
   const { branding, mods } = useSiteSettings();
   const results = q.trim()
@@ -182,11 +237,11 @@ export function Header() {
             ))}
             <div className="relative">
               <button ref={exploreButtonRef} type="button" onClick={() => { setExploreOpen(v => !v); setAccountOpen(false); }}
-                aria-expanded={exploreOpen} aria-controls="desktop-explore-panel"
+                aria-haspopup="true" aria-expanded={exploreOpen} aria-controls="desktop-explore-panel"
                 className="royal-nav-link touch-target rounded-xl px-3.5 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary/70 hover:text-foreground">
                 Explore <Compass className="ml-1 inline h-3.5 w-3.5" />
               </button>
-              {exploreOpen && <div id="desktop-explore-panel" className="absolute left-0 top-full z-50 mt-2 grid min-w-48 gap-1 rounded-2xl border border-border bg-popover p-2 shadow-xl">
+              {exploreOpen && <div ref={explorePanelRef} id="desktop-explore-panel" role="group" aria-label="Explore links" className="absolute left-0 top-full z-50 mt-2 grid min-w-48 gap-1 rounded-2xl border border-border bg-popover p-2 shadow-xl">
                 {nav.slice(3).map(n => <Link key={n.to} to={n.to} onClick={() => setExploreOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">{n.label}</Link>)}
                 <Link to="/help" onClick={() => setExploreOpen(false)} className="rounded-xl px-3 py-2 text-sm hover:bg-secondary">Help & Guide</Link>
               </div>}
@@ -248,13 +303,13 @@ export function Header() {
             {user && <NotificationBell />}
             <div className="relative hidden sm:block">
               <button ref={accountButtonRef} type="button" onClick={() => { setAccountOpen(v => !v); setExploreOpen(false); }}
-                aria-label="Open account menu" aria-expanded={accountOpen} aria-controls="account-command-menu"
+                aria-label="Open account menu" aria-haspopup="true" aria-expanded={accountOpen} aria-controls="account-command-menu"
                 className={`account-trigger grid shrink-0 place-items-center overflow-hidden rounded-xl transition-transform hover:scale-[1.03] ${user ? `dual-ring-halo-sm rounded-full ${streak.current >= 7 ? "state-gold" : ""}` : "border border-border bg-card/80 text-foreground hover:border-primary/45"}`}>
                 <span className="dual-ring-inner grid h-full w-full place-items-center overflow-hidden">
                   {user && avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : <UserIcon className="h-5 w-5" />}
                 </span>
               </button>
-              {accountOpen && <div id="account-command-menu" className="absolute right-0 top-full z-50 mt-2 grid min-w-56 gap-1 rounded-2xl border border-border bg-popover p-2 shadow-xl">
+              {accountOpen && <div ref={accountPanelRef} id="account-command-menu" role="group" aria-label="Account actions" className="absolute right-0 top-full z-50 mt-2 grid min-w-56 gap-1 rounded-2xl border border-border bg-popover p-2 shadow-xl">
                 {user ? <>
                   <div className="border-b border-border px-3 py-2 text-xs text-muted-foreground">{user.email || "Trainer"}</div>
                   <div className="flex flex-wrap gap-2 px-3 py-2"><LevelBadge compact />{streak.current > 0 && <StreakBadge compact />}</div>
@@ -423,7 +478,9 @@ export function Header() {
         {open && <button type="button" aria-label="Close navigation menu" onClick={() => { setOpen(false); mobileButtonRef.current?.focus(); }} className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px] lg:hidden" />}
         {open && (
           <motion.div
+            ref={mobilePanelRef}
             id="mobile-navigation"
+            tabIndex={-1}
             initial={reducedMotion ? false : { opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={reducedMotion ? { duration: 0 } : { duration: 0.18 }}
