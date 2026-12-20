@@ -17,7 +17,7 @@ function Privacy() {
   return (
     <PageShell>
       <article className="prose prose-invert mx-auto max-w-3xl space-y-8">
-        <header className="route-hero edge-light rounded-2xl glass p-8">
+        <header className="route-hero edge-light rounded-3xl glass p-8 sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-primary-ink">
             Dynamon Universe
           </p>
@@ -32,7 +32,7 @@ function Privacy() {
           </p>
         </header>
 
-        <section className="edge-light rounded-2xl glass p-8">
+        <section className="surface-l1 edge-light rounded-2xl border border-border/80 p-7 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight">
             1. Who we are
           </h2>
@@ -43,7 +43,7 @@ function Privacy() {
           </p>
         </section>
 
-        <section className="edge-light rounded-2xl glass p-8">
+        <section className="surface-l1 edge-light rounded-2xl border border-border/80 p-7 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight">
             2. Information we collect
           </h2>
@@ -71,7 +71,7 @@ function Privacy() {
           </ul>
         </section>
 
-        <section className="edge-light rounded-2xl glass p-8">
+        <section className="surface-l1 edge-light rounded-2xl border border-border/80 p-7 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight">
             3. How we use information
           </h2>
@@ -86,7 +86,7 @@ function Privacy() {
           </ul>
         </section>
 
-        <section className="edge-light rounded-2xl glass p-8">
+        <section className="surface-l1 edge-light rounded-2xl border border-border/80 p-7 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight">
             4. Service providers
           </h2>
@@ -103,7 +103,7 @@ function Privacy() {
           </p>
         </section>
 
-        <section className="edge-light rounded-2xl glass p-8">
+        <section className="surface-l1 edge-light rounded-2xl border border-border/80 p-7 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight">
             5. Cookies and local storage
           </h2>
@@ -114,7 +114,7 @@ function Privacy() {
           </p>
         </section>
 
-        <section className="edge-light rounded-2xl glass p-8">
+        <section className="surface-l1 edge-light rounded-2xl border border-border/80 p-7 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight">
             6. Retention and deletion
           </h2>
@@ -135,7 +135,7 @@ function Privacy() {
           </p>
         </section>
 
-        <section className="edge-light rounded-2xl glass p-8">
+        <section className="surface-l1 edge-light rounded-2xl border border-border/80 p-7 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight">
             7. Children’s privacy
           </h2>
@@ -146,7 +146,7 @@ function Privacy() {
           </p>
         </section>
 
-        <section className="edge-light rounded-2xl glass p-8">
+        <section className="surface-l1 edge-light rounded-2xl border border-border/80 p-7 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight">
             8. Changes and contact
           </h2>
