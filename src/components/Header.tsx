@@ -134,20 +134,20 @@ export function Header() {
             to="/"
             onMouseDown={playClick}
             aria-label="Dynamon Universe home"
-            className="royal-brand flex min-w-0 items-center gap-2.5 rounded-2xl"
+            className="royal-brand flex min-w-0 shrink items-center gap-2 rounded-2xl"
           >
             <img
               src={brandLogo}
               alt=""
               width={56}
               height={56}
-              className="h-[50px] w-[50px] shrink-0 rounded-2xl border border-border/80 object-cover shadow-sm"
+              className="h-8 w-8 shrink-0 rounded-xl border border-border/80 object-cover shadow-sm min-[375px]:h-9 min-[375px]:w-9 sm:h-11 sm:w-11 lg:h-[50px] lg:w-[50px]"
               onError={(event) => {
                 if (event.currentTarget.getAttribute("src") !== "/dynamon-gamer-avatar.png")
                   event.currentTarget.src = "/dynamon-gamer-avatar.png";
               }}
             />
-            <span className="hidden whitespace-nowrap font-display text-sm font-bold leading-tight tracking-tight sm:inline sm:max-w-44 sm:text-lg lg:max-w-48">
+            <span className="block min-w-0 max-w-[7.5rem] truncate whitespace-nowrap font-display text-[13px] font-bold leading-tight tracking-tight min-[375px]:max-w-[9rem] min-[375px]:text-sm sm:max-w-44 sm:text-base lg:max-w-48 lg:text-lg">
               {branding.siteName}
             </span>
           </Link>
