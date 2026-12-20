@@ -6,28 +6,28 @@ export function Footer() {
   const SOCIALS = useSocials();
   const { branding } = useSiteSettings();
   return (
-    <footer className="site-footer material-l2 mt-24 border-t border-border/60 bg-background/60">
+    <footer className="site-footer material-l2 mt-24 border-t border-border/70 bg-[var(--footer-surface)] backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <SocialStrip />
 
         <div className="mt-12 grid gap-10 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1.2fr]">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <span
-                className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full"
+                className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl ring-1 ring-border/70 shadow-sm"
                 style={{ background: "var(--gradient-primary)" }}
               >
                 <img
                   src={branding.logoUrl}
                   alt=""
-                  className="h-full w-full rounded-full object-cover"
+                  className="h-full w-full object-cover"
                   onError={(event) => {
                     if (event.currentTarget.getAttribute("src") !== "/dynamon-gamer-avatar.png")
                       event.currentTarget.src = "/dynamon-gamer-avatar.png";
                   }}
                 />
               </span>
-              <span className="font-display text-lg font-bold">{branding.siteName}</span>
+              <span className="font-display text-lg font-bold tracking-tight">{branding.siteName}</span>
             </div>
             <p className="mt-3 max-w-sm text-sm text-muted-foreground">
               A fan-made hub dedicated only to Dynamons World modded builds. Crafted with care by
@@ -63,7 +63,10 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/help" className="touch-target inline-flex items-center">
+                <Link
+                  to="/help"
+                  className="touch-target inline-flex items-center transition-colors hover:text-primary-ink"
+                >
                   Help & Guide
                 </Link>
               </li>
