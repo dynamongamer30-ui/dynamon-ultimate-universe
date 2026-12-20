@@ -704,7 +704,7 @@ html[data-website-theme] .mod-card .build-artwork::after {
 html[data-website-theme] .mod-card .build-artwork > img {
   filter: none !important;
 }
-html[data-website-theme] .mod-card .build-artwork > .bg-\\[var\\(--artwork-overlay\\)\\] {
+html[data-website-theme] .mod-card .build-artwork > [class~="bg-[var(--artwork-overlay)]"] {
   display: none !important;
 }
 html[data-website-theme] .featured-build-panel::after {
