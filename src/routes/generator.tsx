@@ -96,15 +96,15 @@ function Particles() {
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <div
         className="absolute -top-32 -left-24 h-[480px] w-[480px] rounded-full blur-3xl"
-        style={{ background: "color-mix(in oklch, var(--primary) 22%, transparent)" }}
+        style={{ background: "color-mix(in srgb, var(--primary) 22%, transparent)" }}
       />
       <div
         className="absolute top-1/3 right-0 h-[420px] w-[420px] rounded-full blur-3xl"
-        style={{ background: "color-mix(in oklch, var(--gold) 16%, transparent)" }}
+        style={{ background: "color-mix(in srgb, var(--gold) 16%, transparent)" }}
       />
       <div
         className="absolute bottom-0 left-1/3 h-[360px] w-[360px] rounded-full blur-3xl"
-        style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)" }}
+        style={{ background: "color-mix(in srgb, var(--primary) 12%, transparent)" }}
       />
     </div>
   );
@@ -126,12 +126,12 @@ function Orb({ pulse }: { pulse: boolean }) {
         className="absolute inset-0 rounded-full"
         style={{
           background: "linear-gradient(135deg, var(--primary), var(--gold))",
-          boxShadow: "0 0 80px 10px oklch(0.54 0.22 296 / 40%)",
+          boxShadow: "0 0 80px 10px color-mix(in srgb, var(--primary) 40%, transparent)",
         }}
       />
       <div
         className="absolute inset-3 flex items-center justify-center rounded-full backdrop-blur-md"
-        style={{ background: "color-mix(in oklch, var(--background) 75%, transparent)" }}
+        style={{ background: "color-mix(in srgb, var(--background) 75%, transparent)" }}
       >
         <KeyRound className="h-10 w-10" style={{ color: "var(--gold)" }} />
       </div>
@@ -333,11 +333,16 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
       playUnlock();
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!reduced) {
+        const rootStyles = getComputedStyle(document.documentElement);
+        const c1 = rootStyles.getPropertyValue("--primary").trim() || "currentColor";
+        const c2 = rootStyles.getPropertyValue("--gold").trim() || c1;
+        const c3 = rootStyles.getPropertyValue("--primary-ink").trim() || c1;
+        const c4 = rootStyles.getPropertyValue("--foreground").trim() || c2;
         confetti({
           particleCount: 130,
           spread: 75,
           origin: { y: 0.55 },
-          colors: ["#a86ee6", "#e0b45a", "#c9a4ee", "#ffffff"],
+          colors: [c1, c2, c3, c4],
         });
       }
       return;
@@ -527,10 +532,10 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
           initial={reducedMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reducedMotion ? { duration: 0 } : { duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="route-hero rounded-2xl border p-8 shadow-elev backdrop-blur-xl"
+          className="route-hero edge-light rounded-3xl border p-8 shadow-elev backdrop-blur-xl"
           style={{
             borderColor: "var(--border)",
-            background: "color-mix(in oklch, var(--card) 88%, transparent)",
+            background: "color-mix(in srgb, var(--card) 88%, transparent)",
           }}
         >
           <div className="mb-6 flex flex-col items-center gap-3 text-center">
@@ -620,8 +625,8 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
                 role="status"
                 className="flex items-center gap-2 rounded-full border px-3 py-1 text-xs"
                 style={{
-                  borderColor: "color-mix(in oklch, var(--gold) 35%, transparent)",
-                  background: "color-mix(in oklch, var(--gold) 8%, transparent)",
+                  borderColor: "color-mix(in srgb, var(--gold) 35%, transparent)",
+                  background: "color-mix(in srgb, var(--gold) 8%, transparent)",
                   color: "var(--gold)",
                 }}
               >
@@ -688,7 +693,7 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
                   <div
                     className="rounded-[15px] px-5 py-6"
                     style={{
-                      background: "color-mix(in oklch, var(--background) 92%, transparent)",
+                      background: "color-mix(in srgb, var(--background) 92%, transparent)",
                     }}
                   >
                     <input
@@ -700,7 +705,8 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
                       className="w-full min-w-0 select-all bg-transparent text-center font-display text-2xl font-bold leading-tight tracking-wide text-foreground outline-offset-4"
                       style={{
                         color: "var(--gold)",
-                        filter: "drop-shadow(0 0 18px oklch(0.78 0.13 82 / 35%))",
+                        filter:
+                          "drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 35%, transparent))",
                       }}
                     />
                     <p
@@ -746,19 +752,22 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
                     style={
                       secondsLeft <= 60
                         ? {
-                            borderColor: "color-mix(in oklch, #f87171 35%, transparent)",
-                            background: "color-mix(in oklch, #f87171 7%, transparent)",
+                            borderColor: "color-mix(in srgb, var(--destructive) 35%, transparent)",
+                            background: "color-mix(in srgb, var(--destructive) 8%, transparent)",
                           }
                         : {
                             borderColor: "var(--border)",
-                            background: "color-mix(in oklch, var(--background) 45%, transparent)",
+                            background: "color-mix(in srgb, var(--background) 45%, transparent)",
                           }
                     }
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span
                         className="inline-flex items-center gap-1.5 text-xs font-medium"
-                        style={{ color: secondsLeft <= 60 ? "#f87171" : "var(--muted-foreground)" }}
+                        style={{
+                          color:
+                            secondsLeft <= 60 ? "var(--destructive)" : "var(--muted-foreground)",
+                        }}
                       >
                         <Timer className="h-3.5 w-3.5" />
                         {secondsLeft <= 60
@@ -767,7 +776,9 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
                       </span>
                       <span
                         className="font-display text-xl font-bold tabular-nums tracking-wide"
-                        style={{ color: secondsLeft <= 60 ? "#f87171" : "var(--gold)" }}
+                        style={{
+                          color: secondsLeft <= 60 ? "var(--destructive)" : "var(--gold)",
+                        }}
                       >
                         {fmtCountdown(secondsLeft)}
                       </span>
@@ -781,7 +792,7 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
                         style={{
                           background:
                             secondsLeft <= 60
-                              ? "#f87171"
+                              ? "var(--destructive)"
                               : "linear-gradient(90deg, var(--primary), var(--gold))",
                         }}
                         animate={{ width: `${(secondsLeft / KEY_TTL_SECONDS) * 100}%` }}
@@ -795,12 +806,15 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
                   <div
                     className="flex w-full items-center gap-2 rounded-xl border px-4 py-3"
                     style={{
-                      borderColor: "color-mix(in oklch, #f87171 40%, transparent)",
-                      background: "color-mix(in oklch, #f87171 10%, transparent)",
+                      borderColor: "color-mix(in srgb, var(--destructive) 40%, transparent)",
+                      background: "color-mix(in srgb, var(--destructive) 10%, transparent)",
                     }}
                   >
-                    <XCircle className="h-4 w-4 shrink-0" style={{ color: "#f87171" }} />
-                    <span className="text-sm font-semibold" style={{ color: "#f87171" }}>
+                    <XCircle
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: "var(--destructive)" }}
+                    />
+                    <span className="text-sm font-semibold" style={{ color: "var(--destructive)" }}>
                       The unused-key window has passed. If you already activated this key, its
                       server-controlled access period still applies. Otherwise, start again if the
                       app rejects it.
@@ -814,7 +828,7 @@ function GeneratorFlow({ accessRef: ref }: { accessRef?: string }) {
                   variant="outline"
                   className="flex-1"
                   style={{
-                    borderColor: "color-mix(in oklch, var(--gold) 30%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--gold) 30%, transparent)",
                   }}
                 >
                   <RefreshCw className="mr-2 h-4 w-4" />
