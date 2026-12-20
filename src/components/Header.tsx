@@ -147,7 +147,7 @@ export function Header() {
                   event.currentTarget.src = "/dynamon-gamer-avatar.png";
               }}
             />
-            <span className="min-w-0 max-w-24 line-clamp-2 font-display text-sm font-bold leading-tight tracking-tight [overflow-wrap:anywhere] sm:max-w-44 sm:text-lg lg:max-w-48">
+            <span className="hidden whitespace-nowrap font-display text-sm font-bold leading-tight tracking-tight sm:inline sm:max-w-44 sm:text-lg lg:max-w-48">
               {branding.siteName}
             </span>
           </Link>
