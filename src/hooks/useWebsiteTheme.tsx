@@ -80,8 +80,16 @@ export function WebsiteThemeProvider({ children }: { children: ReactNode }) {
       /* Selection still works without persistence. */
     }
   };
+  const setColorMode = (mode: WebsiteColorMode) => {
+    setColorModeState(mode);
+    try {
+      localStorage.setItem(WEBSITE_COLOR_MODE_STORAGE, mode);
+    } catch {
+      /* Selection still works without persistence. */
+    }
+  };
   return (
-    <ThemeContext.Provider value={{ theme, config, setTheme, preview: setPreview }}>
+    <ThemeContext.Provider value={{ theme, colorMode, config, setTheme, setColorMode, preview: setPreview }}>
       {children}
     </ThemeContext.Provider>
   );
