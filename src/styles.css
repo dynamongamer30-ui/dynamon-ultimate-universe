@@ -1359,3 +1359,146 @@ button, input, select, textarea {
 @media (max-width: 640px) {
   h1 { line-height: 1.12; }
 }
+
+
+/* --------------------------------------------------------------------------
+   Responsive interaction contract — phone, tablet, desktop
+   -------------------------------------------------------------------------- */
+html {
+  min-width: 320px;
+  overflow-x: clip;
+}
+body {
+  min-width: 320px;
+  overflow-x: clip;
+}
+img, video, canvas, svg {
+  max-width: 100%;
+}
+button, input, select, textarea {
+  font: inherit;
+}
+button, [role="button"], a.touch-target, .touch-target {
+  touch-action: manipulation;
+}
+button:not([data-compact="true"]),
+[role="button"]:not([data-compact="true"]),
+.touch-target {
+  min-height: 2.75rem;
+}
+input, select, textarea {
+  min-width: 0;
+}
+:where(main, section, article, aside, header, footer, nav) {
+  min-width: 0;
+}
+:where(h1, h2, h3, h4, p, li, label, a, button) {
+  overflow-wrap: anywhere;
+}
+:where(.page-content, .site-footer > div) {
+  margin-inline: auto;
+}
+:where(.page-content) > :not([data-full-bleed="true"]) {
+  min-width: 0;
+}
+:where(.grid, [class*="grid-cols-"]) > * {
+  min-width: 0;
+}
+:where(input, select, textarea, button) {
+  scroll-margin-block: 6rem;
+}
+:where(dialog, [role="dialog"], [role="alertdialog"]) {
+  max-width: min(100vw - 1rem, 56rem);
+  max-height: min(88svh, 52rem);
+  overscroll-behavior: contain;
+}
+:where(table) {
+  max-width: 100%;
+}
+:where(.overflow-x-auto, .comparison-scroll) {
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+
+/* Phone: single-column content, edge-safe spacing and accessible controls. */
+@media (max-width: 639px) {
+  .page-content {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-top: 1rem;
+    padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+  }
+  .page-content > section + section {
+    margin-top: clamp(2.25rem, 8vw, 3.25rem);
+  }
+  :where(.page-content) :is(h1, h2) {
+    max-width: 100%;
+    text-wrap: balance;
+  }
+  :where(.page-content) :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  :where(.page-content) :is(button, [role="button"]) {
+    min-height: 44px;
+  }
+  :where(.page-content) :is(.dialog, [role="dialog"], [role="alertdialog"]) {
+    width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1rem);
+    margin-inline: auto;
+    border-radius: 1rem;
+  }
+  .site-footer > div {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}
+
+/* Tablet: deliberate intermediate geometry, not a scaled desktop layout. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .page-content {
+    max-width: 56rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+    padding-top: 1.75rem;
+  }
+  :where(.page-content) > section {
+    min-width: 0;
+  }
+  :where(.page-content) :is(.grid) {
+    align-items: start;
+  }
+  :where(.page-content) :is(.grid-cols-3, .grid-cols-4, .grid-cols-5) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :where(.page-content) :is(button, [role="button"], .touch-target) {
+    min-height: 44px;
+  }
+}
+
+/* Desktop and wide displays: cap line lengths and keep layouts composed. */
+@media (min-width: 1024px) {
+  .page-content {
+    padding-left: clamp(2rem, 3vw, 3.25rem);
+    padding-right: clamp(2rem, 3vw, 3.25rem);
+  }
+  .page-copy {
+    max-width: 68ch;
+  }
+}
+@media (min-width: 1536px) {
+  .page-content {
+    max-width: 96rem;
+  }
+}
+
+/* Motion remains refined, never required to understand or operate the UI. */
+@media (hover: hover) and (pointer: fine) {
+  :where(button, [role="button"], a.touch-target) {
+    transition-timing-function: var(--motion-ease-standard, cubic-bezier(.2,.8,.2,1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}
