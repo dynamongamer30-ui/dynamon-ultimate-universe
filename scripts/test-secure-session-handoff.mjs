@@ -513,7 +513,8 @@ test("the follow gate requires and threads the create response's token through t
   assert.match(unlockPage, /sessionStorage\.removeItem\("dg_token"\)/);
   assert.match(unlockPage, /history\.replaceState\(/);
   assert.match(unlockPage, /name: "referrer", content: "no-referrer"/);
-  assert.match(rootPage, /pathname === "\/unlock"/);
+  // The URL-specific response headers are applied by the server entry, not the React root shell.
+  assert.match(serverPage, /pathname === "\/unlock"/);
   const rootHeadScripts = rootPage.slice(rootPage.indexOf("scripts:"), rootPage.indexOf("links:"));
   assert.doesNotMatch(rootHeadScripts, /bellnewyork\.org|accountut\.com/);
   assert.match(serverPage, /Content-Security-Policy/);
