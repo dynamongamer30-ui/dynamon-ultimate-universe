@@ -72,7 +72,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-gold: var(--gold);
-  --font-display: "Sora", "Sora Fallback", ui-sans-serif, system-ui;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --font-sans: "Manrope", "Manrope Fallback", ui-sans-serif, system-ui;
   --font-aeonik: "Sora", "Sora Fallback", ui-sans-serif, system-ui;
   --font-weight-black: 800;
@@ -1339,3 +1339,23 @@ p {
 }
 
 
+
+
+/* Editorial typography: a classical display face over a precise sans body. */
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+}
+h1 { letter-spacing: -0.04em; }
+.page-copy {
+  max-width: 68ch;
+  line-height: 1.72;
+}
+button, input, select, textarea {
+  font-family: var(--font-sans);
+}
+@media (max-width: 640px) {
+  h1 { line-height: 1.12; }
+}
