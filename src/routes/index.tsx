@@ -94,7 +94,7 @@ function Index() {
   return (
     <PageShell>
       {/* ── HERO ─────────────────────────────────────────── */}
-      <section aria-labelledby="homepage-title" className="relative pt-4 sm:pt-10 lg:pt-14">
+      <section aria-labelledby="homepage-title" className="home-page-hero relative pt-4 sm:pt-10 lg:pt-14">
         <div className="hero-field royal-hero">
           <div className="royal-hero-grid">
             <div className="min-w-0">
@@ -226,7 +226,7 @@ function Index() {
       {/* ── FEATURE STRIP ────────────────────────────────── */}
       <section
         aria-labelledby="value-signals-title"
-        className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:mt-14 sm:grid-cols-3"
+        className="home-value-signals mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:mt-14 sm:grid-cols-3"
       >
         <h2 id="value-signals-title" className="sr-only">
           Why trainers use the vault
@@ -253,7 +253,7 @@ function Index() {
       </section>
 
       {/* ── MODS SHOWCASE ────────────────────────────────── */}
-      <section aria-labelledby="showcase-title" className="mt-16 sm:mt-20">
+      <section aria-labelledby="showcase-title" className="home-showcase mt-16 sm:mt-20">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.3em] text-primary-ink">
@@ -304,7 +304,7 @@ function Index() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={reducedMotion ? { duration: 0 } : { ...spring, delay: 0.04 }}
-        className="mt-20 grid gap-6 border-t border-border pt-16 lg:grid-cols-[0.8fr_1.2fr] lg:items-stretch"
+        className="home-journey mt-20 grid gap-6 border-t border-border pt-16 lg:grid-cols-[0.8fr_1.2fr] lg:items-stretch"
       >
         <div className="flex flex-col justify-between rounded-[var(--radius-surface)] border border-border bg-card/55 p-6 sm:p-8">
           <div>
@@ -358,7 +358,7 @@ function Index() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={reducedMotion ? { duration: 0 } : { ...spring, delay: 0.04 }}
-        className="mt-20 grid gap-10 border-t border-border pt-16 lg:grid-cols-[0.75fr_1.25fr] lg:items-start"
+        className="home-faq mt-20 grid gap-10 border-t border-border pt-16 lg:grid-cols-[0.75fr_1.25fr] lg:items-start"
       >
         <div>
           <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.3em] text-primary-ink">

@@ -863,3 +863,154 @@ html[data-color-mode="light"] .royal-hero .homepage-title-line {
   }
 }
 
+
+
+/* Homepage finish pass — semantic theme tokens keep all 9 palettes and both
+   color modes in sync. These rules are presentation-only; route behavior and
+   data-backed components remain unchanged. */
+.home-page-hero .royal-hero-grid {
+  align-items: center;
+}
+
+.home-page-hero .royal-hero h1 {
+  text-wrap: balance;
+}
+
+.home-page-hero .royal-hero .featured-build-panel {
+  border-color: var(--border);
+  border-radius: clamp(1.1rem, 2vw, 1.6rem);
+  background: var(--card);
+  color: var(--foreground);
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms ease;
+}
+
+.home-page-hero .royal-hero .featured-build-panel:hover {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  box-shadow: var(--shadow-card), 0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent);
+  transform: translateY(-2px);
+}
+
+.home-page-hero .royal-hero .featured-build-panel:focus-visible,
+.home-page-hero .royal-hero a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+.home-page-hero .royal-hero .featured-build-copy strong {
+  text-wrap: balance;
+}
+
+.home-page-hero .royal-hero .featured-build-action {
+  min-height: 44px;
+}
+
+.home-page-hero .royal-hero .touch-target:active,
+.home-journey a:active,
+.home-showcase a:active {
+  transform: scale(0.985);
+}
+
+.home-value-signals {
+  border-radius: clamp(1rem, 2vw, 1.5rem);
+}
+
+.home-value-signals > div {
+  min-width: 0;
+}
+
+.home-value-signals .feature-tilt {
+  border: 1px solid transparent;
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.home-value-signals > div:hover .feature-tilt {
+  border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.home-showcase .mod-card {
+  min-width: 0;
+}
+
+.home-journey > div:first-child,
+.home-journey a {
+  min-width: 0;
+}
+
+.home-journey a:focus-visible,
+.home-faq summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+.home-faq details {
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.home-faq details[open] {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  background: var(--card);
+}
+
+.home-faq summary {
+  min-height: 44px;
+  align-items: center;
+  text-wrap: pretty;
+}
+
+.home-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-page-hero .royal-hero .featured-build-panel:hover .featured-build-art {
+    transform: scale(1.025);
+  }
+}
+
+@media (max-width: 639px) {
+  .home-page-hero .royal-hero-grid {
+    gap: 1.5rem;
+  }
+
+  .home-page-hero .royal-hero .featured-build-copy {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .home-page-hero .royal-hero .featured-build-action {
+    padding: 0.65rem 1rem 1rem;
+  }
+
+  .home-value-signals {
+    border-radius: 1rem;
+  }
+
+  .home-journey,
+  .home-faq {
+    margin-top: 3.5rem;
+    padding-top: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page-hero .royal-hero .featured-build-panel,
+  .home-value-signals .feature-tilt,
+  .home-faq details {
+    transition: none;
+  }
+
+  .home-page-hero .royal-hero .featured-build-panel:hover,
+  .home-page-hero .royal-hero .touch-target:active,
+  .home-journey a:active,
+  .home-showcase a:active {
+    transform: none;
+  }
+}
