@@ -14,7 +14,7 @@ export function PageShell({ children, showBackHome = true }: { children: ReactNo
         id="main-content"
         aria-busy={loading}
         tabIndex={-1}
-        className="page-content relative z-[var(--z-content)] mx-auto min-h-[calc(100svh-5rem)] max-w-7xl px-4 pb-12 pt-6 sm:px-6 sm:pt-8"
+        className="page-content relative z-[var(--z-content)] mx-auto min-h-[calc(100svh-5rem)] w-full max-w-[90rem] px-4 pb-12 pt-5 sm:px-6 sm:pb-16 sm:pt-7 lg:px-8 lg:pt-9 2xl:px-10"
       >
         {showBackHome && <BackHome />}
         {children}
