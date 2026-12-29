@@ -2,17 +2,17 @@ export const WEBSITE_THEMES = [
   {
     id: "royal-black",
     name: "Royal Black",
-    accent: "#b4bbc4",
+    accent: "#c4cbd2",
     description: "Black, charcoal & silver",
   },
-  { id: "dark", name: "Royal Void", accent: "#7c3aed", description: "Amethyst & midnight" },
-  { id: "fire", name: "Fire", accent: "#f97316", description: "Ember & volcanic stone" },
-  { id: "thunder", name: "Thunder", accent: "#38bdf8", description: "Lightning & storm blue" },
-  { id: "water", name: "Water", accent: "#22d3ee", description: "Tidal blue & sea glass" },
-  { id: "earth", name: "Earth", accent: "#84cc16", description: "Moss & forest shadow" },
-  { id: "diamond", name: "Diamond", accent: "#e0e7ff", description: "Silver & glacial slate" },
-  { id: "gold", name: "Gold", accent: "#fde047", description: "Gold & bronze" },
-  { id: "spirit", name: "Spirit", accent: "#e9d5ff", description: "Orchid & twilight" },
+  { id: "dark", name: "Royal Void", accent: "#aa91bd", description: "Muted amethyst & ink" },
+  { id: "fire", name: "Fire", accent: "#bd7657", description: "Oxblood & aged copper" },
+  { id: "thunder", name: "Thunder", accent: "#7f9eaf", description: "Steel blue & storm slate" },
+  { id: "water", name: "Water", accent: "#77a9a6", description: "Deep teal & sea glass" },
+  { id: "earth", name: "Earth", accent: "#91a36d", description: "Moss & forest shadow" },
+  { id: "diamond", name: "Diamond", accent: "#b4c0ca", description: "Platinum & glacial slate" },
+  { id: "gold", name: "Gold", accent: "#c0a064", description: "Antique gold & bronze" },
+  { id: "spirit", name: "Spirit", accent: "#ad91aa", description: "Smoky mauve & twilight" },
 ] as const;
 
 export type WebsiteThemeId = (typeof WEBSITE_THEMES)[number]["id"];
@@ -36,26 +36,26 @@ export type WebsitePalette = Partial<Record<(typeof PALETTE_KEYS)[number], strin
 
 // Read-only port of the supplied RoyalVoid ThemeManager defaults and RGB mixing.
 const NATIVE_DEEP = [
-  "#464b52",
-  "#4a168f",
-  "#7f1d1d",
-  "#1e3a8a",
-  "#0e5364",
-  "#354513",
-  "#35445c",
-  "#694008",
-  "#312e81",
+  "#30363d",
+  "#493b55",
+  "#5a302c",
+  "#2d4656",
+  "#254a50",
+  "#3c4c32",
+  "#394955",
+  "#554326",
+  "#4b3b4d",
 ];
 const NATIVE_HIGHLIGHT = [
-  "#e2e6eb",
-  "#cbb5ff",
-  "#ffba88",
-  "#a1dbff",
-  "#9aeef7",
-  "#d2ee99",
-  "#eef1ff",
-  "#ffe99a",
-  "#f1dfff",
+  "#f0f2f4",
+  "#d9c8e5",
+  "#e0ad8b",
+  "#c0d0d8",
+  "#c0d9d5",
+  "#cbd5ad",
+  "#e4e9ed",
+  "#e3c98e",
+  "#dbc8d7",
 ];
 function mix(first: string, second: string, ratio: number) {
   return (
@@ -75,21 +75,21 @@ function mix(first: string, second: string, ratio: number) {
 export function builtInWebsitePalette(id: WebsiteThemeId) {
   const index = WEBSITE_THEMES.findIndex((theme) => theme.id === id);
   const accent = WEBSITE_THEMES[index].accent;
-  const background = index === 0 ? "#08090c" : mix("#08090f", accent, 0.045);
-  const card = index === 0 ? "#1b1e23" : mix("#11131c", accent, 0.1);
+  const background = index === 0 ? "#070809" : mix("#07080a", accent, 0.035);
+  const card = index === 0 ? "#171a1d" : mix("#13161a", accent, 0.075);
   return {
     background,
     card,
-    elevated: index === 0 ? "#111318" : mix("#0b0c14", accent, 0.085),
-    text: index === 0 ? "#f3f5f7" : "#f5f4fb",
-    muted: index === 0 ? "#abb3bd" : mix("#bbc0cd", NATIVE_HIGHLIGHT[index], 0.12),
+    elevated: index === 0 ? "#101214" : mix("#0d1014", accent, 0.06),
+    text: "#f4f5f6",
+    muted: index === 0 ? "#b0b6bc" : mix("#b0b6bc", NATIVE_HIGHLIGHT[index], 0.08),
     accent,
     accentEnd: NATIVE_HIGHLIGHT[index],
     deep: NATIVE_DEEP[index],
-    border: index === 0 ? "#3a4049" : mix("#30333e", accent, 0.16),
-    input: index === 0 ? "#171a1f" : mix(background, card, 0.65),
-    success: index === 0 ? "#86cab2" : "#72dbc0",
-    error: index === 0 ? "#ff9696" : "#ff8b98",
+    border: index === 0 ? "#2a3036" : mix("#2a3036", accent, 0.12),
+    input: index === 0 ? "#111417" : mix(background, card, 0.65),
+    success: "#80b6a1",
+    error: "#cf8588",
   };
 }
 
